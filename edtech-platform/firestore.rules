@@ -1,0 +1,150 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function hasStudentDoc() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/students/$(request.auth.uid));
+    }
+
+    function studentData() {
+      return get(/databases/$(database)/documents/students/$(request.auth.uid)).data;
+    }
+
+    function hasLegacyUserDoc() {
+      return isSignedIn() &&
+        !hasStudentDoc() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function legacyUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    // Safely handle missing custom claims without throwing undefined property errors.
+    function hasAdminTokenClaim() {
+      return isSignedIn() && (
+        ('role' in request.auth.token &&
+          request.auth.token.role is string &&
+          request.auth.token.role in ['admin', 'superadmin']) ||
+        ('admin' in request.auth.token &&
+          request.auth.token.admin is bool &&
+          request.auth.token.admin == true)
+      );
+    }
+
+    // Verify trusted server-managed roles; students/{uid} takes precedence over legacy users/{uid}.
+    function isServerRoleAdmin() {
+      return (
+        hasStudentDoc() &&
+        'role' in studentData() &&
+        studentData().role is string &&
+        studentData().role in ['admin', 'superadmin']
+      ) || (
+        hasLegacyUserDoc() &&
+        'role' in legacyUserData() &&
+        legacyUserData().role is string &&
+        legacyUserData().role in ['admin', 'superadmin']
+      );
+    }
+
+    function isAdmin() {
+      return hasAdminTokenClaim() || isServerRoleAdmin();
+    }
+
+    // Require an explicit Published status; courses with missing status are never public.
+    function isPublishedCourseData(data) {
+      return data is map &&
+        'status' in data &&
+        data.status is string &&
+        data.status in ['Published', 'published'];
+    }
+
+    function isEnrolledInCourse(courseId) {
+      return isSignedIn() && (
+        (
+          hasStudentDoc() &&
+          'enrolledCourses' in studentData() &&
+          studentData().enrolledCourses is list &&
+          courseId in studentData().enrolledCourses
+        ) || (
+          hasLegacyUserDoc() &&
+          'enrolledCourses' in legacyUserData() &&
+          legacyUserData().enrolledCourses is list &&
+          courseId in legacyUserData().enrolledCourses
+        )
+      );
+    }
+
+    function canAccessChatRoom(roomId) {
+      return isSignedIn() &&
+        roomId is string && (
+          roomId == 'general' ||
+          isAdmin() ||
+          (
+            exists(/databases/$(database)/documents/courses/$(roomId)) &&
+            isPublishedCourseData(get(/databases/$(database)/documents/courses/$(roomId)).data) &&
+            isEnrolledInCourse(roomId)
+          )
+        );
+    }
+
+    // Real-time announcements listener in student dashboard (read-only for authenticated users)
+    match /announcements/{announcementId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // Real-time live-class chat listener (room-membership enforced; writes via Socket.io backend)
+    match /live_chat/{messageId} {
+      allow read: if isAdmin() || ('roomId' in resource.data && canAccessChatRoom(resource.data.roomId));
+      allow write: if false;
+    }
+
+    // Public global leaderboard (non-PII display metrics only; writes via backend Admin SDK)
+    match /leaderboard/{userId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Direct course document reads contain paid video URLs/materials; restricted to enrolled learners
+    // on explicitly Published courses and admins. Public course info is served via backend API only.
+    match /courses/{courseId} {
+      allow read: if isAdmin() || (isPublishedCourseData(resource.data) && isEnrolledInCourse(courseId));
+      allow write: if false;
+    }
+
+    // Course reviews are served publicly via backend API without exposing student uid/email.
+    match /reviews/{reviewId} {
+      allow read, write: if false;
+    }
+
+    // Private, financial, and server-owned collections: strictly backend Admin SDK only
+    match /students/{docId} { allow read, write: if false; }
+    match /users/{docId} { allow read, write: if false; }
+    match /student_progress/{docId} { allow read, write: if false; }
+    match /student_notes/{docId} { allow read, write: if false; }
+    match /quizzes/{docId} { allow read, write: if false; }
+    match /quizResults/{docId} { allow read, write: if false; }
+    match /paymentOrders/{docId} { allow read, write: if false; }
+    match /payments/{docId} { allow read, write: if false; }
+    match /paymentWebhookEvents/{docId} { allow read, write: if false; }
+    match /certificates/{docId} { allow read, write: if false; }
+    match /directMessages/{docId} { allow read, write: if false; }
+    match /assignments/{docId} { allow read, write: if false; }
+    match /assignmentSubmissions/{docId} { allow read, write: if false; }
+    match /contacts/{docId} { allow read, write: if false; }
+    match /newsletter/{docId} { allow read, write: if false; }
+    match /settings/{docId} { allow read, write: if false; }
+    match /counters/{docId} { allow read, write: if false; }
+
+    // Default deny for any unlisted path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

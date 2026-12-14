@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live SkillTrix global student leaderboard and verified academic rankings.">
+    <title>Leaderboard - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="courses.html">Courses</a></li>
+            <li><a href="leaderboard.html">Leaderboard</a></li>
+            <li><a href="verify-certificate.html">Verify Cert</a></li>
+        </ul>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="login.html" class="login-btn">Log In</a>
+            <a href="signup.html" class="signup-btn">Sign Up</a>
+        </div>
+    </nav>
+
+    <main class="leaderboard-container">
+        <div class="leaderboard-header">
+            <span class="stx-pill-brand">Live Standings</span>
+            <h1>Global Leaderboard</h1>
+            <p>Top performing students across SkillTrix assessments</p>
+        </div>
+
+        <div id="leaderboard-container">
+            <div class="leaderboard-loading">Loading leaderboard...</div>
+        </div>
+    </main>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module" src="../scripts/presence.js"></script>
+    <script type="module">
+        import { collection, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { db } from "../scripts/config.js";
+        import { loadLeaderboard, renderLeaderboardRows } from "../scripts/leaderboard.js";
+        import { syncNavbarAuthState } from "../components/navbar.js";
+
+        syncNavbarAuthState();
+
+        const container = document.getElementById("leaderboard-container");
+
+        // Load immediately from backend API, then subscribe to live updates if Firestore rules permit
+        loadLeaderboard("leaderboard-container");
+
+        if (db) {
+            const q = query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(20));
+            onSnapshot(q, (snapshot) => {
+                if (!snapshot.empty) {
+                    const entries = snapshot.docs.map((d) => ({ uid: d.id, ...d.data() }));
+                    renderLeaderboardRows(container, entries);
+                }
+            }, () => {
+                // Keep REST API output if client Firestore listener isn't permitted
+            });
+        }
+
+        document.addEventListener("presence_updated", () => {
+            document.querySelectorAll(".online-dot[data-uid]").forEach((dot) => {
+                const isOnline = window.isUserOnline && window.isUserOnline(dot.dataset.uid);
+                dot.style.display = isOnline ? "block" : "none";
+            });
+        });
+    </script>
+</body>
+</html>

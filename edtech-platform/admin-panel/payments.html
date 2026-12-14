@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Inspect course payment orders and transaction statuses in SkillTrix Admin.">
+    <title>Manage Payments - SkillTrix Admin</title>
+    <link rel="icon" type="image/svg+xml" href="../frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../frontend/styles/main.css">
+    <link rel="stylesheet" href="../frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="admin-styles.css">
+</head>
+<body class="light-mode">
+    <div class="admin-mobile-bar">
+        <div class="admin-logo-badge">
+            <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" width="110" height="28">
+            <span class="brand-sub">Admin</span>
+        </div>
+        <button type="button" id="admin-menu-toggle" class="admin-menu-toggle" aria-expanded="false" aria-controls="admin-sidebar-nav">Menu</button>
+    </div>
+    <div class="admin-drawer-backdrop" aria-hidden="true"></div>
+    <div class="admin-layout">
+        <aside class="admin-sidebar" id="admin-sidebar-nav">
+            <div class="admin-sidebar-top">
+                <div class="admin-logo-badge">
+                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo">
+                    <span class="brand-sub">Admin</span>
+                </div>
+                <button type="button" id="admin-drawer-close" class="admin-sidebar-close" aria-label="Close navigation menu">&times;</button>
+            </div>
+            <nav class="admin-nav">
+                <a href="admin-dashboard.html" class="admin-link">Dashboard</a>
+                <a href="manage-courses.html" class="admin-link">Courses</a>
+                <a href="assignments.html" class="admin-link">Assignments</a>
+                <a href="students.html" class="admin-link">Students</a>
+                <a href="certificates.html" class="admin-link">Certificates</a>
+                <a href="payments.html" class="admin-link active">Payments</a>
+                <a href="reviews.html" class="admin-link">Reviews</a>
+                <a href="support.html" class="admin-link">Support &amp; Leads</a>
+                <a href="../frontend/public/live-class.html" class="admin-link">Host Live Class</a>
+                <a href="#" data-admin-logout class="admin-link admin-logout-link">Log Out</a>
+            </nav>
+        </aside>
+
+        <main class="admin-content">
+            <div class="admin-header">
+                <h1>Payment Transactions</h1>
+                <div class="admin-header-actions">
+                    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Transaction ID</th>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Amount</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="payments-tbody">
+                    <tr>
+                        <td colspan="7" class="table-empty-cell">Loading payments...</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </main>
+    </div>
+    <script src="../frontend/scripts/darkmode.js"></script>
+    <script type="module">
+        import { requireAdminSession, apiRequest, escapeHtml, showToast, showConfirmModal } from "./admin-js/admin-auth.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const adminUser = await requireAdminSession();
+            if (!adminUser) return;
+
+            const tbody = document.getElementById("payments-tbody");
+            async function loadPayments() {
+                try {
+                    const res = await apiRequest("/api/payments");
+                    const payments = res.data || [];
+                    if (payments.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">No payments recorded yet.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = "";
+                    payments.forEach((p) => {
+                        const tr = document.createElement("tr");
+                        const rawDate = p.timestamp || p.createdAt;
+                        const dateVal = rawDate?._seconds
+                            ? new Date(rawDate._seconds * 1000).toLocaleDateString()
+                            : (rawDate ? new Date(rawDate).toLocaleDateString() : "--");
+                        const isRefunded = p.status === "refunded";
+                        const isPaidOk = p.status === "success" || p.status === "captured" || p.status === "paid";
+                        const pillCls = isRefunded ? "stx-pill-warn" : (isPaidOk ? "stx-pill-success" : "stx-pill-danger");
+                        const refKey = p.paymentId || p.id;
+                        tr.innerHTML = `
+                            <td class="student-id tnum">${escapeHtml(p.paymentId || p.orderId || p.id)}</td>
+                            <td><strong>${escapeHtml(p.studentName || p.studentEmail || p.uid)}</strong></td>
+                            <td>${escapeHtml(p.courseTitle || p.courseId)}</td>
+                            <td class="tnum">₹${Number(p.amount || 0).toLocaleString("en-IN")}</td>
+                            <td class="tnum">${escapeHtml(dateVal)}</td>
+                            <td><span class="${pillCls}">${escapeHtml(p.status || "success")}</span></td>
+                            <td>${isRefunded ? '<span class="stx-pill-neutral">Refunded</span>' : '<button type="button" class="btn-delete refund-btn">Refund</button>'}</td>
+                        `;
+                        const refundBtn = tr.querySelector(".refund-btn");
+                        if (refundBtn) {
+                            refundBtn.addEventListener("click", async () => {
+                                const ok = await showConfirmModal({
+                                    title: "Refund Payment",
+                                    message: `Mark payment ${refKey} as refunded?`,
+                                    confirmText: "Confirm Refund",
+                                    danger: true,
+                                });
+                                if (!ok) return;
+                                try {
+                                    await apiRequest(`/api/payments/${encodeURIComponent(refKey)}/refund`, { method: "POST", body: JSON.stringify({ reason: "Admin panel refund" }) });
+                                    showToast("Payment refunded.", { type: "success" });
+                                    loadPayments();
+                                } catch (err) {
+                                    showToast("Refund failed: " + err.message, { type: "error" });
+                                }
+                            });
+                        }
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+            loadPayments();
+        });
+    </script>
+</body>
+</html>

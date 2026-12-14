@@ -1,0 +1,58 @@
+/* SkillTrix Concept A Utility Classes: Typography, Clamping, Touch Targets, Spacing & Grid */
+
+.tnum {
+    font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.tap-target {
+    min-width: var(--touch-min, 44px);
+    min-height: var(--touch-min, 44px);
+}
+
+.stx-grid {
+    display: grid;
+    gap: var(--space-6, 24px);
+}
+
+.stx-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4, 16px);
+}
+
+.stx-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3, 12px);
+}
+
+.stx-mb-4 { margin-bottom: var(--space-4, 16px); }
+.stx-mb-6 { margin-bottom: var(--space-6, 24px); }
+.stx-mb-8 { margin-bottom: var(--space-8, 32px); }

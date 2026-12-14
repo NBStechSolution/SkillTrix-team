@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore SkillTrix courses across Web Development, Data Science, Mobile Dev, Programming, Design, and AI Tools.">
+    <title>Course Catalog - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="courses.html" class="nav-link-active">Courses</a></li>
+            <li><a href="leaderboard.html">Leaderboard</a></li>
+            <li><a href="verify-certificate.html">Verify Cert</a></li>
+        </ul>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="login.html" class="login-btn">Log In</a>
+            <a href="signup.html" class="signup-btn">Sign Up</a>
+        </div>
+    </nav>
+
+    <main class="courses-section catalog-section">
+        <div class="section-header center">
+            <span class="stx-pill stx-pill-brand">Curated Career Tracks</span>
+            <h2>Course Catalog</h2>
+            <p>Enroll in structured cohorts with interactive lessons, synced cloud notes, and QR certificates.</p>
+        </div>
+
+        <div class="catalog-toolbar">
+            <div class="catalog-search-row">
+                <div class="catalog-search-wrap">
+                    <span class="catalog-search-icon" aria-hidden="true">
+                        <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    </span>
+                    <input type="text" id="courses-search" placeholder="Search courses, skills, or instructors..." aria-label="Search courses">
+                </div>
+                <select id="courses-category" class="catalog-select" aria-label="Filter by category">
+                    <option value="All">All Categories</option>
+                    <option value="Web Dev">Web Dev</option>
+                    <option value="Programming">Programming</option>
+                    <option value="Data Science">Data Science</option>
+                    <option value="Mobile Dev">Mobile Dev</option>
+                    <option value="Design">Design</option>
+                    <option value="AI Tools">AI Tools</option>
+                </select>
+                <select id="courses-sort" class="catalog-select" aria-label="Sort courses">
+                    <option value="popular">Most Popular</option>
+                    <option value="rating">Highest Rated</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                </select>
+            </div>
+            <div class="catalog-chips-row">
+                <div class="catalog-chips" role="group" aria-label="Quick category filter">
+                    <button type="button" class="category-chip active" data-cat-chip="All" aria-pressed="true">All</button>
+                    <button type="button" class="category-chip" data-cat-chip="Web Dev" aria-pressed="false">Web Dev</button>
+                    <button type="button" class="category-chip" data-cat-chip="Programming" aria-pressed="false">Programming</button>
+                    <button type="button" class="category-chip" data-cat-chip="Data Science" aria-pressed="false">Data Science</button>
+                    <button type="button" class="category-chip" data-cat-chip="Mobile Dev" aria-pressed="false">Mobile Dev</button>
+                    <button type="button" class="category-chip" data-cat-chip="Design" aria-pressed="false">Design</button>
+                    <button type="button" class="category-chip" data-cat-chip="AI Tools" aria-pressed="false">AI Tools</button>
+                </div>
+                <span id="courses-result-count" class="stx-pill stx-pill-neutral tnum">Loading...</span>
+            </div>
+        </div>
+
+        <div class="courses-grid catalog-grid-centered" id="user-courses-grid">
+            <!-- Loaded dynamically via API -->
+        </div>
+    </main>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { syncNavbarAuthState } from "../components/navbar.js";
+        syncNavbarAuthState();
+    </script>
+    <script type="module" src="../pages/courses/courses-list.js"></script>
+</body>
+</html>

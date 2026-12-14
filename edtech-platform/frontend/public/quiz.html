@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Complete SkillTrix server-graded course quizzes to qualify for verified completion certificates.">
+    <title>Quiz Engine - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="dashboard.html" class="login-btn">Exit Quiz</a>
+        </div>
+    </nav>
+    <main class="quiz-container">
+        <div class="quiz-header">
+            <span class="stx-pill-brand quiz-badge">Course Assessment</span>
+            <h1 id="quiz-title" class="quiz-main-title">Loading Quiz...</h1>
+            <p id="quiz-subtitle" class="quiz-sub">Pass with 40%+ to earn your certificate</p>
+            <div class="quiz-progress-track" aria-hidden="true">
+                <div id="quiz-progress-bar" class="quiz-progress-fill"></div>
+            </div>
+        </div>
+        <div id="quiz-block">
+            <div id="quiz-question-mount">
+                <p class="quiz-loading-text">Loading questions...</p>
+            </div>
+            <div class="quiz-footer">
+                <button type="button" id="quiz-prev-btn" class="btn-secondary">← Previous</button>
+                <span id="quiz-progress" class="progress-indicator tnum"></span>
+                <button type="button" id="quiz-next-btn" class="btn-primary">Next Question →</button>
+            </div>
+        </div>
+    </main>
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module" src="../pages/quiz/quiz-engine.js"></script>
+</body>
+</html>

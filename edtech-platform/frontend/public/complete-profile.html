@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Complete your SkillTrix student profile to unlock your personalized learning dashboard.">
+    <title>Complete Profile - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/auth.css">
+</head>
+<body class="light-mode">
+    <a href="index.html" class="back-home">← Back to Home</a>
+    <div class="auth-theme-float">
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+    </div>
+
+    <main class="auth-container">
+        <!-- Floating CSS Blobs -->
+        <div class="css-background">
+            <div class="blob blob-2" style="width: 300px; height: 300px;"></div>
+        </div>
+
+        <div class="auth-card auth-card--wide">
+            <div class="auth-header">
+                <div class="logo" style="margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: center;">
+                    <img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" style="height: 44px; width: auto;">
+                </div>
+                <h1>Complete Your Profile</h1>
+                <p>Welcome, <strong id="greeting-name">Student</strong>. Add one final detail to unlock your personalized dashboard.</p>
+            </div>
+
+            <form id="completion-form">
+                <div class="form-group">
+                    <label for="phone">Phone Number</label>
+                    <input type="tel" id="phone" placeholder="+91 98765 43210" required pattern="[+0-9 ]{10,15}" title="Please enter a valid phone number">
+                </div>
+
+                <div class="form-group">
+                    <label for="refcode">Referral Code (Optional)</label>
+                    <input type="text" id="refcode" placeholder="e.g. NAXXX90" style="text-transform: uppercase;">
+                </div>
+                
+                <div class="form-group">
+                    <label class="checkbox-row">
+                        <input type="checkbox" id="whatsapp-updates">
+                        <span>I want to receive optional WhatsApp updates about live classes and certificates.</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="submit-btn" id="finish-btn">Complete Registration</button>
+            </form>
+        </div>
+    </main>
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module" src="../scripts/auth.js"></script>
+</body>
+</html>

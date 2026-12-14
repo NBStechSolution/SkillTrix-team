@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage your SkillTrix student profile, contact details, password, and referral rewards.">
+    <title>Student Profile - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="dashboard.html" class="login-btn">Dashboard</a>
+        </div>
+    </nav>
+    <div class="profile-layout">
+        <main class="main-content">
+            <div id="profile-status-banner" class="profile-banner" role="alert"></div>
+
+            <div id="email-verify-banner" class="profile-banner" style="display: none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap;">
+                    <span id="email-verify-text">Verify your email address to protect account recovery.</span>
+                    <button type="button" id="send-verify-email-btn" class="btn-secondary btn-sm">Send Verification Link</button>
+                </div>
+            </div>
+
+            <div class="profile-header">
+                <div class="profile-avatar" id="profile-avatar-icon">ST</div>
+                <div class="profile-info profile-info-col">
+                    <h1 id="profile-name-text">Student Name</h1>
+                    <p id="profile-student-id">Student ID: --</p>
+                    <button type="button" id="edit-photo-btn" class="edit-btn">Update Photo URL</button>
+                    <div class="photo-url-row" id="photo-url-row">
+                        <input type="url" id="photo-url-input" class="photo-url-input" placeholder="https://example.com/avatar.jpg">
+                        <button type="button" id="save-photo-btn" class="btn-primary btn-sm btn-rect">Save Photo</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3 id="profile-enrolled">0</h3>
+                    <p>Courses Enrolled</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="profile-certs">0</h3>
+                    <p>Certificates Earned</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="profile-rank" class="tnum">Pending</h3>
+                    <p>Current Rank</p>
+                </div>
+            </div>
+
+            <div class="referral-box profile-referral-card">
+                <span class="stx-pill-brand">Referral Rewards</span>
+                <h3 class="profile-referral-title">Share SkillTrix &amp; Earn Credits</h3>
+                <p class="profile-referral-desc">Share your personal invite code with friends. They save ₹100 on their first course enrollment.</p>
+                <div class="referral-code-row">
+                    <span id="profile-refcode" class="tnum profile-refcode-val">LOADING...</span>
+                    <button id="copy-ref-btn" type="button" class="btn-secondary btn-sm">Copy Code</button>
+                </div>
+            </div>
+
+            <form id="profile-settings-form" class="settings-form profile-settings-card" novalidate>
+                <div class="profile-section-head">
+                    <h2>Account Settings</h2>
+                    <p>Keep your contact details and account credentials up to date.</p>
+                </div>
+                <div class="form-group">
+                    <label for="profile-name-input">Full Name</label>
+                    <input type="text" id="profile-name-input" placeholder="Enter your name" required minlength="2">
+                </div>
+                <div class="form-group">
+                    <label for="profile-email-input">Email Address</label>
+                    <input type="email" id="profile-email-input" disabled>
+                </div>
+                <div class="form-group">
+                    <label for="profile-phone-input">Phone Number</label>
+                    <input type="tel" id="profile-phone-input" placeholder="+91 9876543210" pattern="[+0-9 ]{10,15}" title="Enter 10-15 digits (optional + prefix)">
+                </div>
+                <div class="form-group">
+                    <label for="profile-new-password">New Password (optional, min 6 chars)</label>
+                    <div class="password-field-wrap">
+                        <input type="password" id="profile-new-password" autocomplete="new-password" placeholder="Leave blank to keep current">
+                        <button type="button" class="password-toggle-btn" data-password-toggle="profile-new-password" aria-label="Show password" aria-pressed="false"></button>
+                    </div>
+                </div>
+                <div class="profile-form-actions" style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                    <button type="submit" id="save-profile-btn" class="btn-primary">Save Changes</button>
+                    <a href="my-orders.html" class="btn-secondary">Billing &amp; GST Invoices</a>
+                </div>
+            </form>
+
+            <section class="settings-form profile-settings-card danger-zone-card" aria-label="Account deletion">
+                <div class="profile-section-head">
+                    <h2>Danger Zone</h2>
+                    <p>Permanently remove your SkillTrix student account and profile records. This cannot be undone.</p>
+                </div>
+                <button type="button" id="delete-account-btn" class="btn-danger btn-sm">Delete My Account</button>
+            </section>
+        </main>
+    </div>
+
+    <!-- Re-authentication Modal for sensitive password changes -->
+    <div id="reauth-modal" class="reauth-modal" role="dialog" aria-modal="true" aria-labelledby="reauth-title">
+        <div class="reauth-card">
+            <h3 id="reauth-title" class="reauth-title">Confirm Your Identity</h3>
+            <p class="reauth-subtitle">Please verify your identity before updating your password.</p>
+            <div id="reauth-error" class="reauth-error-msg" role="alert"></div>
+            <div id="reauth-password-section">
+                <label for="reauth-current-password" class="reauth-label">Current Password</label>
+                <div class="password-field-wrap reauth-input-wrap">
+                    <input type="password" id="reauth-current-password" autocomplete="current-password" placeholder="Enter current password">
+                    <button type="button" class="password-toggle-btn" data-password-toggle="reauth-current-password" aria-label="Show password" aria-pressed="false"></button>
+                </div>
+                <button type="button" id="reauth-submit-btn" class="btn-primary btn-block reauth-submit">Verify &amp; Update Password</button>
+            </div>
+            <button type="button" id="reauth-google-btn" class="btn-secondary btn-block reauth-google">Re-authenticate with Google</button>
+            <button type="button" id="reauth-cancel-btn" class="btn-ghost btn-block">Cancel</button>
+        </div>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import {
+            updatePassword,
+            updateProfile,
+            sendEmailVerification,
+            signOut,
+            EmailAuthProvider,
+            GoogleAuthProvider,
+            reauthenticateWithCredential,
+            reauthenticateWithPopup
+        } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-auth.js";
+        import { auth } from "../scripts/config.js";
+        import { apiRequest, requireAuth, setCachedUser, getCachedUser } from "../scripts/api.js";
+        import { formatAuthError, requiresReauthentication } from "../scripts/auth-errors.js";
+        import { showConfirmModal } from "../components/modal.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const user = await requireAuth();
+            if (!user) return;
+
+            const banner = document.getElementById("profile-status-banner");
+            const photoRow = document.getElementById("photo-url-row");
+            const photoInput = document.getElementById("photo-url-input");
+            const savePhotoBtn = document.getElementById("save-photo-btn");
+            const saveBtn = document.getElementById("save-profile-btn");
+            const reauthModal = document.getElementById("reauth-modal");
+            const reauthErr = document.getElementById("reauth-error");
+            let pendingPasswordValue = "";
+            let isSaving = false;
+
+            function showStatus(type, message) {
+                banner.className = `profile-banner ${type}`;
+                banner.textContent = message;
+            }
+
+            function isSafeHttpUrl(url) {
+                if (!url) return false;
+                try {
+                    const u = new URL(url);
+                    return u.protocol === "https:" || u.protocol === "http:";
+                } catch (_) {
+                    return false;
+                }
+            }
+
+            function renderAvatar(name, photoUrl) {
+                const avatarEl = document.getElementById("profile-avatar-icon");
+                if (isSafeHttpUrl(photoUrl)) {
+                    const img = document.createElement("img");
+                    img.src = photoUrl;
+                    img.alt = name || "Student Avatar";
+                    avatarEl.innerHTML = "";
+                    avatarEl.appendChild(img);
+                } else {
+                    const initials = (name || "ST").split(" ").map((n) => n[0]).join("").substring(0, 2).toUpperCase();
+                    avatarEl.textContent = initials;
+                }
+            }
+
+            try {
+                const dashRes = await apiRequest("/api/students/dashboard");
+                const { profile, stats } = dashRes.data;
+
+                document.getElementById("profile-name-text").textContent = profile.displayName || user.name;
+                document.getElementById("profile-student-id").textContent = `Student ID: ${profile.studentId || "--"}`;
+                document.getElementById("profile-name-input").value = profile.displayName || user.name;
+                document.getElementById("profile-email-input").value = profile.email || user.email;
+                document.getElementById("profile-phone-input").value = profile.phone || "";
+                document.getElementById("profile-enrolled").textContent = stats.enrolledCount;
+                document.getElementById("profile-certs").textContent = stats.certificatesCount;
+                document.getElementById("profile-rank").textContent = stats.rank || "Pending";
+                document.getElementById("profile-refcode").textContent = profile.myReferralCode || "UNAVAILABLE";
+                if (profile.photoUrl) photoInput.value = profile.photoUrl;
+                renderAvatar(profile.displayName || user.name, profile.photoUrl);
+            } catch (err) {
+                showStatus("error", "Could not load full profile stats: " + err.message);
+            }
+
+            // Wire password visibility toggles
+            import("../components/icons.js").then(({ ICONS }) => {
+                document.querySelectorAll("[data-password-toggle]").forEach((btn) => {
+                    btn.innerHTML = ICONS.eye;
+                    btn.addEventListener("click", () => {
+                        const input = document.getElementById(btn.getAttribute("data-password-toggle"));
+                        if (!input) return;
+                        const showing = input.type === "text";
+                        input.type = showing ? "password" : "text";
+                        btn.innerHTML = showing ? ICONS.eye : ICONS.eyeOff;
+                        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+                        btn.setAttribute("aria-pressed", String(!showing));
+                    });
+                });
+            }).catch(() => {});
+
+            document.getElementById("copy-ref-btn").addEventListener("click", async () => {
+                const code = document.getElementById("profile-refcode").textContent;
+                try {
+                    await navigator.clipboard.writeText(code);
+                    showStatus("success", "Referral code copied to clipboard.");
+                } catch (_) {
+                    showStatus("error", "Could not access clipboard. Please copy manually.");
+                }
+            });
+
+            document.getElementById("edit-photo-btn").addEventListener("click", () => {
+                photoRow.classList.toggle("open");
+            });
+
+            savePhotoBtn.addEventListener("click", async () => {
+                const url = photoInput.value.trim();
+                if (!url || !url.startsWith("https://")) {
+                    showStatus("error", "Please enter a valid https:// image URL.");
+                    return;
+                }
+                savePhotoBtn.disabled = true;
+                try {
+                    const res = await apiRequest("/api/auth/profile", {
+                        method: "PUT",
+                        body: JSON.stringify({ photoUrl: url }),
+                    });
+                    renderAvatar(res.data.displayName, res.data.photoUrl);
+                    photoRow.classList.remove("open");
+                    showStatus("success", "Profile photo updated successfully.");
+                } catch (err) {
+                    showStatus("error", "Could not update photo: " + err.message);
+                } finally {
+                    savePhotoBtn.disabled = false;
+                }
+            });
+
+            document.getElementById("reauth-cancel-btn").addEventListener("click", () => {
+                reauthModal.classList.remove("open");
+                pendingPasswordValue = "";
+            });
+
+            const reauthSubmitBtn = document.getElementById("reauth-submit-btn");
+            const reauthGoogleBtn = document.getElementById("reauth-google-btn");
+
+            reauthSubmitBtn.addEventListener("click", async () => {
+                reauthErr.textContent = "";
+                const currentPwd = document.getElementById("reauth-current-password").value;
+                if (!pendingPasswordValue) {
+                    reauthErr.textContent = "Enter a new password in Account Settings first.";
+                    return;
+                }
+                if (!currentPwd || !auth?.currentUser?.email) {
+                    reauthErr.textContent = "Enter your current password.";
+                    return;
+                }
+                reauthSubmitBtn.disabled = true;
+                try {
+                    const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPwd);
+                    await reauthenticateWithCredential(auth.currentUser, cred);
+                    await updatePassword(auth.currentUser, pendingPasswordValue);
+                    reauthModal.classList.remove("open");
+                    document.getElementById("reauth-current-password").value = "";
+                    document.getElementById("profile-new-password").value = "";
+                    pendingPasswordValue = "";
+                    showStatus("success", "Profile and password updated successfully.");
+                } catch (err) {
+                    reauthErr.textContent = formatAuthError(err);
+                } finally {
+                    reauthSubmitBtn.disabled = false;
+                }
+            });
+
+            reauthGoogleBtn.addEventListener("click", async () => {
+                reauthErr.textContent = "";
+                if (!auth?.currentUser || !pendingPasswordValue) {
+                    reauthErr.textContent = "Enter a new password in Account Settings first.";
+                    return;
+                }
+                reauthGoogleBtn.disabled = true;
+                try {
+                    await reauthenticateWithPopup(auth.currentUser, new GoogleAuthProvider());
+                    await updatePassword(auth.currentUser, pendingPasswordValue);
+                    reauthModal.classList.remove("open");
+                    document.getElementById("profile-new-password").value = "";
+                    pendingPasswordValue = "";
+                    showStatus("success", "Profile and password updated successfully.");
+                } catch (err) {
+                    reauthErr.textContent = formatAuthError(err);
+                } finally {
+                    reauthGoogleBtn.disabled = false;
+                }
+            });
+
+            document.getElementById("profile-settings-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (isSaving) return;
+
+                const displayName = document.getElementById("profile-name-input").value.trim();
+                const phone = document.getElementById("profile-phone-input").value.trim();
+                const newPassword = document.getElementById("profile-new-password").value;
+
+                if (displayName.length < 2) {
+                    showStatus("error", "Full name must be at least 2 characters.");
+                    return;
+                }
+                if (phone && !/^[+0-9 ]{10,15}$/.test(phone)) {
+                    showStatus("error", "Enter a valid phone number (10-15 digits, optional + prefix).");
+                    return;
+                }
+                if (newPassword && newPassword.length < 6) {
+                    showStatus("error", "New password must be at least 6 characters.");
+                    return;
+                }
+
+                isSaving = true;
+                saveBtn.disabled = true;
+                saveBtn.textContent = "Saving...";
+
+                try {
+                    const res = await apiRequest("/api/auth/profile", {
+                        method: "PUT",
+                        body: JSON.stringify({ displayName, phone }),
+                    });
+
+                    const cached = getCachedUser() || {};
+                    setCachedUser({ ...cached, ...res.data, name: res.data.displayName });
+                    document.getElementById("profile-name-text").textContent = res.data.displayName;
+                    document.getElementById("profile-refcode").textContent = res.data.myReferralCode || "UNAVAILABLE";
+
+                    if (auth?.currentUser) {
+                        await updateProfile(auth.currentUser, { displayName });
+                        if (newPassword) {
+                            await updatePassword(auth.currentUser, newPassword);
+                            document.getElementById("profile-new-password").value = "";
+                        }
+                    }
+
+                    showStatus("success", "Settings saved successfully!");
+                } catch (err) {
+                    if (requiresReauthentication(err)) {
+                        pendingPasswordValue = newPassword;
+                        reauthErr.textContent = "";
+                        const hasPasswordProvider = auth?.currentUser?.providerData?.some((p) => p.providerId === "password");
+                        document.getElementById("reauth-password-section").style.display = hasPasswordProvider ? "block" : "none";
+                        reauthModal.classList.add("open");
+                        showStatus("error", formatAuthError(err));
+                    } else {
+                        showStatus("error", "Could not save changes: " + formatAuthError(err));
+                    }
+                } finally {
+                    isSaving = false;
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = "Save Changes";
+                }
+            });
+
+            // Email Verification reminder + resend button
+            const verifyBanner = document.getElementById("email-verify-banner");
+            const verifyBtn = document.getElementById("send-verify-email-btn");
+            if (auth?.currentUser && auth.currentUser.emailVerified === false && verifyBanner) {
+                verifyBanner.className = "profile-banner error";
+                verifyBanner.style.display = "block";
+                verifyBtn?.addEventListener("click", async () => {
+                    verifyBtn.disabled = true;
+                    try {
+                        await sendEmailVerification(auth.currentUser);
+                        showStatus("success", "Verification link sent to your email address.");
+                    } catch (err) {
+                        showStatus("error", formatAuthError(err));
+                    } finally {
+                        verifyBtn.disabled = false;
+                    }
+                });
+            }
+
+            // Self-Service Account Deletion
+            const deleteAccBtn = document.getElementById("delete-account-btn");
+            deleteAccBtn?.addEventListener("click", async () => {
+                const confirmed = await showConfirmModal({
+                    title: "Delete Account Permanently",
+                    message: "This will permanently remove your SkillTrix profile and sign you out. Continue?",
+                    confirmText: "Delete Account",
+                    danger: true,
+                });
+                if (!confirmed) return;
+                deleteAccBtn.disabled = true;
+                try {
+                    await apiRequest("/api/auth/account", { method: "DELETE" });
+                    localStorage.removeItem("user_profile");
+                    localStorage.removeItem("skilltrix_user");
+                    if (auth) await signOut(auth).catch(() => {});
+                    window.location.href = "index.html";
+                } catch (err) {
+                    showStatus("error", "Could not delete account: " + err.message);
+                    deleteAccBtn.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

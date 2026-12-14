@@ -1,0 +1,52 @@
+# 04 — Frontend Deep Audit (Phase 4)
+
+> **Runtime Note:** Visual rendering in Chrome could not be executed (`DevToolsActivePort` unavailable). All frontend findings below come from source code inspection across all 25 `.html` files, 3 `.css` files, 8 `frontend/scripts/*.js`, 5 `frontend/components/*.js`, 11 `frontend/pages/**/*.js`, and 4 `admin-panel/admin-js/*.js` files, plus static HTML link / ES import verification.
+
+---
+
+## 1. Student & Public Pages (`edtech-platform/frontend/public/`)
+
+| Page | Purpose | API / DB Connections | Buttons & Forms | Validation, Loading, Empty, Error States | Responsive Status (CSS Inspection) | Functional Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `index.html` (271L) | Landing page (hero, trending courses, features, testimonials, contact, footer) | `GET /api/public/stats`, `GET /api/courses`, `POST /api/contact`, `POST /api/newsletter` | Theme toggle, Watch Demo modal, Explore Courses, Enroll/Preview, Contact form, Newsletter form, Privacy modal | HTML `required` on contact; Loading/Empty/Error text on courses grid; `alert()` on submit | `main.css:530-543` handles hero/grid breakpoints; **nav links hidden <=768px with no mobile menu** | Implemented (unverified live) |
+| `login.html` (223L) | Email/password & Google OAuth login | Firebase `signInWithEmailAndPassword`, `signInWithPopup`, `POST /api/auth/register` | Remember me, Forgot password link, Log In, Google button, Sign Up link | HTML `required`; button `disabled` during submit; `alert()` errors | `.auth-card` `max-width:450px`; `.back-home` (`position:absolute`) risks overlapping card on small screens | Implemented (unverified live) |
+| `signup.html` (262L) | Student registration + optional referral code | Firebase `createUserWithEmailAndPassword`, `POST /api/auth/register` | First/Last name, email, refcode, password, ToS checkbox, Google button | HTML `required`; ToS checkbox; `alert()` errors; **ToS link is `javascript:void(0);`** | `.form-row` `1fr 1fr` lacks `@media` collapse on narrow phones | Implemented (unverified live) |
+| `forgot-password.html` (90L) | Password reset email trigger | Firebase `sendPasswordResetEmail` | Email input, Send Reset Link, Login link | Inline `#reset-status` message + HTML `required` | Centered card; responsive | Implemented (unverified live) |
+| `complete-profile.html` (125L) | Post-signup phone & referral completion | `PUT /api/auth/profile` | Phone (`tel`), referral code, WhatsApp opt-in checkbox, Complete button | HTML `pattern="[+0-9 ]{10,15}"`; button `disabled`; **missing `#theme-toggle`** | Centered card; responsive | Implemented (unverified live) |
+| `courses.html` (43L) | Course catalog with search & category filter | `GET /api/courses?category=&search=`, `GET /api/auth/profile` | Search input (`250ms` debounce), Category select, Enroll Now, Preview | Loading/Empty/Error grid states | `main.css:530-539` stacks 3->2->1 columns | Implemented (unverified live) |
+| `dashboard.html` (337L) | Student home (stats, enrolled courses, notifications, AI tutor) | `GET /api/students/dashboard`, `POST /api/ai/chat`, Firestore `announcements` `onSnapshot`, Socket.io presence | Bell notifications, Mark all read, Logout, Sidebar links, Continue/Live buttons, AI chat widget | Auth guard (`requireAuth`), empty state prompt, fallback AI message | `dashboard.css:17-33` collapses sidebar & `.dash-stats` `<=900px`; AI chat `width:350px` tight on 375px phones | Implemented (unverified live) |
+| `course-details.html` (111L) | Course video player, curriculum, progress, notes, Pomodoro, reviews | `GET /api/courses/:id`, `GET/PUT /api/courses/:id/progress`, `GET/PUT /api/courses/:id/notes`, `GET/POST /api/reviews` | Mark as Completed, Download Study Notes (`.txt`), Pomodoro Start/Reset, Save Notes, Submit Review, Take Final Quiz | Non-enrolled preview state shows Enroll CTA; **Bug: sets `videoEl.currentTime` before `loadedmetadata`** | `@media (max-width:960px)` stacks right curriculum sidebar | Partially broken (resume timestamp bug + no real PDF notes download) |
+| `checkout.html` (238L) | Order summary, referral code & Razorpay checkout | `GET /api/courses/:id`, `GET /api/payments/config`, `GET /api/auth/referral/:code`, `POST /api/payments/{create-order,verify}` | Billing inputs, Apply Referral button, Pay Securely button (Razorpay modal or demo confirm) | Auth guard; verifies signature via backend; `alert()` messages | `@media (max-width:860px)` collapses 2-column grid | Implemented (unverified live; requires Razorpay keys or demo flag) |
+| `quiz.html` (49L) | Multi-question timed/tracked course assessment UI | `GET /api/quizzes/:courseId/questions`, `POST /api/quizzes/submit` | Option radio cards, Previous, Next / Submit Quiz, Exit Quiz | Auth + enrollment check; requires option selection before Next | Centered `max-width:800px` | Implemented (unverified live; no countdown timer) |
+| `quiz-result.html` (42L) | Quiz score, rank tier, certificate request | `sessionStorage` + `GET /api/quizzes/:courseId`, `POST /api/certificates/request` | Request / View Certificate (or Retake Quiz if failed), Return to Dashboard | Color-coded Pass/Fail circle; handles missing results | Centered `max-width:600px` | Implemented (unverified live) |
+| `certificate.html` (69L) | Certificate preview, QR code, PDF download, LinkedIn share | `GET /api/certificates/my`, `GET /api/certificates/:id/download` | Course selector dropdown, Download PDF, Share on LinkedIn | Empty state CTA, pending approval vs unlocked status banner | Static `padding:4rem` & `.cert-title` `3rem` can overflow on 375px phones | Implemented (unverified live) |
+| `verify-certificate.html` (50L) | Public QR / Certificate ID authenticity check | `GET /api/certificates/verify/:certificateId` | Certificate ID input, Verify Now button; auto-runs on `?id=` | Hidden boxes initially; displays green verified or red error box | Centered `max-width:600px` | Implemented (unverified live) |
+| `profile.html` (192L) | Student profile stats, referral code copy, settings & password update | `GET /api/students/dashboard`, `PUT /api/auth/profile`, Firebase `updateProfile` / `updatePassword` | Update Photo URL (`prompt()`), Copy Ref Code, Save Changes | Auth guard; password change requires recent login in Firebase (may throw `requires-recent-login`) | **Broken mobile grid:** `.stats-grid` hardcoded `repeat(3,1fr)` with no `@media` | Partially broken (mobile grid + `requires-recent-login` unhandled) |
+| `leaderboard.html` (68L) | Global top-20 student ranking + live online dots | `GET /api/leaderboard`, Firestore `leaderboard` `onSnapshot`, Socket.io presence | Navbar Dashboard link, Theme toggle | Loading & empty state; graceful fallback if client Firestore fails | Centered `max-width:800px` | Implemented (unverified live) |
+| `live-class.html` (292L) | Live whiteboard, room viewers, live polls & live chat | Socket.io (`join_class`, `draw_line`, `clear_board`, `launch_poll`, `close_poll`, `vote_poll`, `live_chat_message`), Firestore `live_chat` | Color swatches, Clear Board (admin), Launch Poll (admin), Poll voting, Chat send | Auth guard; hides admin tools from students; **no touch drawing handlers**, **composite index needed** | **Broken mobile:** fixed `350px` sidebar + `margin-right:350px` with no `@media` | Partially broken (mobile layout + touch events + resize clears canvas) |
+| `messages.html` (221L) | 1-on-1 direct messaging with online status | `GET /api/students/contacts`, `GET/POST /api/messages/:peerId`, Socket.io `private_message` & presence | Contact selection, Send button, Enter key | Auth guard; empty conversation state; escapes HTML | **Broken mobile:** fixed `320px` sidebar + `margin-left:320px` with no `@media` | Partially broken (mobile layout) |
+
+---
+
+## 2. Admin Panel Pages (`edtech-platform/admin-panel/`)
+
+| Page | Purpose | API Connections | Interactive Controls | Issues Found |
+| :--- | :--- | :--- | :--- | :--- |
+| `index.html` (14L) | Meta-refresh redirect to `admin-dashboard.html` | None | Link fallback | Works |
+| `admin-dashboard.html` (175L) | KPI metrics, pending cert approvals, live announcement broadcast | `GET /api/admin/stats`, `POST /api/certificates/:id/unlock`, `POST /api/admin/announcements` | Approve & Unlock buttons, Announcement form, Logout | **No mobile `@media`**, dark sidebar logo uses `mix-blend-mode:multiply` on `#0F172A` |
+| `manage-courses.html` (129L) | Course inventory table | `GET /api/courses?includeDrafts=true`, `DELETE /api/courses/:id` | Create Course, Edit (`add-course.html?edit=`), Del | No search/filter, no pagination, no table overflow wrapper |
+| `add-course.html` (149L) | Create/Edit course + 1 starter lesson + 1 quiz question | `GET /api/courses/:id`, `POST/PUT /api/courses`, `PUT /api/quizzes/:courseId` | Course fields, status, starter lesson, starter quiz question | **Only supports 1 lesson and 1 two-option quiz question**; editing with lesson filled overwrites existing modules |
+| `students.html` (65L) | Searchable student directory | `GET /api/students?search=` | Live search (`250ms` debounce) | No student detail modal, enrollment edit, or role toggle |
+| `payments.html` (102L) | Razorpay transaction ledger | `GET /api/payments` | Read-only table | No date/status filter, CSV export, or refund trigger |
+| `certificates.html` (63L) | Pending & issued certificates table | `GET /api/certificates`, `POST /api/certificates/:id/unlock`, `GET /api/certificates/:id/download` | Approve & Unlock, Download PDF | No filter tabs (Pending vs Unlocked) or revoke option |
+| `reviews.html` (119L) | Student review moderation | `GET /api/reviews`, `DELETE /api/reviews/:id` | Delete button | No course filter |
+
+---
+
+## 3. Missing Frontend Pages & Modules
+1. **Error Pages:** No `404.html` or `500.html` fallback pages exist.
+2. **Dedicated Instructor Portal:** No instructor onboarding, course creation workflow (scoped to instructor's own courses), assignment grading, or earnings view.
+3. **Missing Student Views:** Assignments submission page, Notifications center page, Wishlist/Cart page, Billing/Invoices history page (`GET /api/payments/my` exists in backend `paymentRoutes.js:10` and **has no frontend page calling it!**).
+4. **Dead/Inert UI Elements Remaining:**
+   - `signup.html:223-225`: `"Terms of Service"` & `"Privacy Policy"` are `href="javascript:void(0);"` (inert!).
+   - `dashboard.html` / `profile.html`: No link to student payment history (`GET /api/payments/my`) or account deletion.

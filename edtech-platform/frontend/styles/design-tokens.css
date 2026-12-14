@@ -1,0 +1,162 @@
+/* SkillTrix Concept A: Precision Tech Academy Design System Tokens (WCAG 2.2 AA Verified) */
+
+:root {
+    /* Typography Families */
+    --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    /* Responsive Typography Scale */
+    --text-display: clamp(2.15rem, 4vw, 3.25rem);
+    --text-h1: clamp(1.65rem, 2.8vw, 2.35rem);
+    --text-h2: clamp(1.35rem, 2.2vw, 1.9rem);
+    --text-h3: 1.2rem;
+    --text-h4: 1.05rem;
+    --text-h5: 0.95rem;
+    --text-h6: 0.85rem;
+    --text-body-lg: 1.125rem;
+    --text-body: 1rem;
+    --text-body-sm: 0.875rem;
+    --text-caption: 0.75rem;
+
+    /* Spacing Scale (4px Grid) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+    --space-16: 64px;
+    --space-20: 80px;
+    --space-24: 96px;
+
+    /* Containers & Touch Sizing */
+    --container-max: 1240px;
+    --container-narrow: 960px;
+    --touch-min: 44px;
+
+    /* Concept A Light Surfaces & Text */
+    --stx-bg: #F8FAFC;
+    --stx-surface: #FFFFFF;
+    --stx-surface-elevated: #F1F5F9;
+    --stx-surface-muted: #E2E8F0;
+
+    --stx-heading: #0F172A;
+    --stx-body: #334155;
+    --stx-muted: #475569; /* >= 7.1:1 on #FFFFFF and #F8FAFC */
+    --stx-border: #E2E8F0;
+    --stx-border-strong: #CBD5E1;
+
+    /* Brand Indigo + Cyan Accent */
+    --stx-primary: #4338CA;       /* 8.25:1 w/ #FFFFFF text */
+    --stx-primary-hover: #3730A3; /* 10.1:1 w/ #FFFFFF text */
+    --stx-primary-ink: #3730A3;   /* Links & subtle pill ink on light */
+    --stx-primary-soft: #EEF2FF;
+    --stx-accent: #0891B2;
+    --stx-accent-ink: #0E7490;    /* 5.36:1 on #FFFFFF */
+    --stx-brand-gradient: linear-gradient(135deg, #4338CA 0%, #0E7490 100%);
+
+    /* Semantic Status Colors (Verified >= 4.5:1 AA on Light) */
+    --stx-success: #047857;       /* 5.48:1 solid fill w/ #FFFFFF */
+    --stx-success-ink: #065F46;   /* 7.1:1 on #ECFDF5 */
+    --stx-success-soft: #ECFDF5;
+    --stx-success-border: #A7F3D0;
+
+    --stx-warning: #B45309;
+    --stx-warning-ink: #92400E;   /* 7.6:1 on #FFFBEB */
+    --stx-warning-soft: #FFFBEB;
+    --stx-warning-border: #FDE68A;
+
+    --stx-danger: #B91C1C;        /* 6.47:1 solid fill w/ #FFFFFF */
+    --stx-danger-ink: #991B1B;    /* 7.9:1 on #FEF2F2 */
+    --stx-danger-soft: #FEF2F2;
+    --stx-danger-border: #FECACA;
+
+    --stx-neutral-ink: #334155;
+    --stx-neutral-soft: #F1F5F9;
+
+    /* Chrome & Footer */
+    --stx-navbar-bg: rgba(248, 250, 252, 0.92);
+    --stx-footer-bg: #090E1A;
+    --stx-footer-text: #CBD5E1;
+
+    /* Elevation Shadows & Radii */
+    --stx-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --stx-shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+    --stx-shadow-md: 0 10px 24px -6px rgba(15, 23, 42, 0.12);
+    --stx-shadow-lg: 0 20px 44px -10px rgba(15, 23, 42, 0.18);
+    --stx-shadow-glow: 0 8px 20px -6px rgba(67, 56, 202, 0.35);
+
+    --stx-radius-sm: 6px;
+    --stx-radius-md: 10px;
+    --stx-radius-lg: 14px;
+    --stx-radius-xl: 18px;
+    --stx-focus-ring: 0 0 0 3px rgba(67, 56, 202, 0.35);
+
+    /* Z-Index Hierarchy */
+    --z-sticky: 100;
+    --z-navbar: 1000;
+    --z-dropdown: 1100;
+    --z-drawer-backdrop: 1990;
+    --z-drawer: 2000;
+    --z-modal: 2100;
+    --z-toast: 2200;
+}
+
+html.dark-mode,
+body.dark-mode {
+    /* Concept A Dark Surfaces & Text */
+    --stx-bg: #090E1A;
+    --stx-surface: #111827;
+    --stx-surface-elevated: #1E293B;
+    --stx-surface-muted: #334155;
+
+    --stx-heading: #F8FAFC;
+    --stx-body: #CBD5E1;          /* 11.4:1 on #111827 */
+    --stx-muted: #94A3B8;         /* 6.8:1 on #111827 */
+    --stx-border: #334155;        /* >= 3:1 boundary clarity */
+    --stx-border-strong: #475569;
+
+    /* Dark Brand Tokens (Solid Button Fill vs High-Contrast Link Ink) */
+    --stx-primary: #4F46E5;       /* 6.29:1 w/ #FFFFFF CTA text */
+    --stx-primary-hover: #4338CA; /* 8.25:1 w/ #FFFFFF */
+    --stx-primary-ink: #C7D2FE;   /* 10.6:1 on #111827 & #1E1B4B pill */
+    --stx-primary-soft: #1E1B4B;
+    --stx-accent: #38BDF8;
+    --stx-accent-ink: #7DD3FC;
+    --stx-brand-gradient: linear-gradient(135deg, #4F46E5 0%, #0E7490 100%);
+
+    /* Dark Semantic Pills & Buttons (Verified >= 4.5:1 AA) */
+    --stx-success: #047857;
+    --stx-success-ink: #6EE7B7;   /* 9.1:1 on #064E3B */
+    --stx-success-soft: #064E3B;
+    --stx-success-border: #059669;
+
+    --stx-warning: #B45309;
+    --stx-warning-ink: #FDE68A;   /* 10.6:1 on #78350F */
+    --stx-warning-soft: #78350F;
+    --stx-warning-border: #D97706;
+
+    --stx-danger: #B91C1C;
+    --stx-danger-ink: #FECDD3;    /* 8.4:1 on #881337 */
+    --stx-danger-soft: #881337;
+    --stx-danger-border: #E11D48;
+
+    --stx-neutral-ink: #E2E8F0;
+    --stx-neutral-soft: #1E293B;
+
+    --stx-navbar-bg: rgba(9, 14, 26, 0.92);
+    --stx-footer-bg: #05080F;
+    --stx-footer-text: #CBD5E1;
+
+    --stx-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --stx-shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.35);
+    --stx-shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.5);
+    --stx-shadow-lg: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+    --stx-shadow-glow: 0 10px 26px -6px rgba(79, 70, 229, 0.45);
+
+    --stx-focus-ring: 0 0 0 3px rgba(165, 180, 252, 0.45);
+}

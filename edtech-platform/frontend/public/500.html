@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Temporary server error while loading SkillTrix.">
+    <title>500 Server Error - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="/frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/frontend/styles/main.css">
+    <link rel="stylesheet" href="/frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="/frontend/styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar">
+        <a href="/frontend/public/index.html" class="logo">
+            <img src="/frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm">
+        </a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="/frontend/public/index.html" class="login-btn">Home</a>
+        </div>
+    </nav>
+
+    <main class="error-page-wrap">
+        <div class="error-page-card">
+            <div class="error-illustration is-error" aria-hidden="true">
+                <svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M60 12 22 66h76L60 12z" stroke="#E11D48"/>
+                    <line x1="60" y1="33" x2="60" y2="48" stroke="#E11D48"/>
+                    <circle cx="60" cy="56" r="1.5" fill="#E11D48"/>
+                </svg>
+            </div>
+            <div class="error-code-badge is-error tnum">500</div>
+            <h1>Something Went Wrong</h1>
+            <p class="error-page-desc">
+                We encountered an unexpected server issue while processing your request. Please try again shortly.
+            </p>
+            <div class="error-page-actions">
+                <a href="/frontend/public/index.html" class="btn-primary">Return Home</a>
+                <a href="/frontend/public/dashboard.html" class="btn-secondary">Student Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="/frontend/scripts/darkmode.js"></script>
+</body>
+</html>

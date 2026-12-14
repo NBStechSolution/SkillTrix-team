@@ -1,0 +1,65 @@
+/* SkillTrix Shared Motion Foundation & Prefers-Reduced-Motion Compliance */
+
+:root {
+    --dur-fast: 120ms;
+    --dur-standard: 200ms;
+    --dur-smooth: 300ms;
+    --dur-entrance: 450ms;
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stx-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes stx-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.stx-animate-enter {
+    animation: stx-fade-up var(--dur-entrance) var(--ease-standard) both;
+}
+
+.is-loading-spinner {
+    position: relative;
+}
+
+.is-loading-spinner::after {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    display: inline-block;
+    animation: stx-spin 0.65s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .course-card:hover,
+    .feature-card:hover,
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .signup-btn:hover,
+    .admin-stat-card:hover {
+        transform: none !important;
+    }
+}

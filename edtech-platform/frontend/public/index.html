@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SkillTrix — Interactive technical learning platform with structured video lessons, cloud notes, quizzes, and QR-verified certificates.">
+    <title>SkillTrix - Precision EdTech Platform</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+</head>
+
+<body class="light-mode">
+
+    <!-- Navbar Section -->
+    <nav class="navbar">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <ul class="nav-links">
+            <li><a href="courses.html">Courses</a></li>
+            <li><a href="#features">Features</a></li>
+            <li><a href="#workflow">How It Works</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="login.html" class="login-btn">Log In</a>
+            <a href="signup.html" class="signup-btn">Sign Up</a>
+        </div>
+    </nav>
+
+    <main>
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="css-background">
+            <div class="blob blob-1"></div>
+            <div class="blob blob-2"></div>
+        </div>
+
+        <div class="hero-shell">
+            <div class="hero-content">
+                <div class="badge">
+                    <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    Production-Grade EdTech Studio
+                </div>
+                <h1>
+                    Master In-Demand Tech Skills with <br />
+                    <span class="gradient-text">SkillTrix Platform</span>
+                </h1>
+                <p class="subtitle">
+                    Structured video bootcamps, real-time collaborative live classrooms, server-graded assessments, and QR-verifiable certificates built for career growth.
+                </p>
+                <div class="hero-buttons">
+                    <a href="courses.html" class="btn-primary">Explore Courses</a>
+                    <a href="#demo" id="watch-demo-btn" class="btn-secondary">
+                        <svg class="stx-icon play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                        Watch Demo
+                    </a>
+                </div>
+
+                <!-- Live Metrics Strip -->
+                <div class="stats-grid tnum">
+                    <div class="stat-item">
+                        <div class="stat-val" id="hero-stat-courses">...</div>
+                        <p>Live Courses</p>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-val" id="hero-stat-students">...</div>
+                        <p>Active Learners</p>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-val">QR ID</div>
+                        <p>Verified Certs</p>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-val" id="hero-stat-rating">...</div>
+                        <p>Student Rating</p>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="hero-showcase-card" aria-label="Platform capabilities highlight">
+                <div class="hero-showcase-top">
+                    <span class="stx-pill stx-pill-brand">Live Learning Stack</span>
+                    <span class="stx-pill stx-pill-success">Verified End-to-End</span>
+                </div>
+                <div class="hero-showcase-preview">
+                    <span class="hero-eyebrow">Interactive Workspace</span>
+                    <h2 id="hero-showcase-title">Loading Featured Track...</h2>
+                    <p id="hero-showcase-desc" class="hero-preview-desc">Synced cloud notes, adaptive speed playback, focus timer, and final assessment.</p>
+                </div>
+                <div class="hero-showcase-list">
+                    <div class="hero-showcase-row">
+                        <span>Collaborative Whiteboard &amp; Polls</span>
+                        <a href="live-class.html" class="stx-pill stx-pill-brand">Live Room</a>
+                    </div>
+                    <div class="hero-showcase-row">
+                        <span>Server-Graded Quizzes &amp; Ranks</span>
+                        <a href="leaderboard.html" class="stx-pill stx-pill-neutral">Leaderboard</a>
+                    </div>
+                    <div class="hero-showcase-row">
+                        <span>Instant PDF &amp; QR Employer Verify</span>
+                        <a href="verify-certificate.html" class="stx-pill stx-pill-success">Verify ID</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <!-- Popular Courses Section -->
+    <section class="courses-section" id="courses">
+        <div class="section-header">
+            <div>
+                <h2>Trending Masterclasses</h2>
+                <p>Learn from industry experts and build real-world projects.</p>
+            </div>
+            <a href="courses.html" class="view-all">View All Courses →</a>
+        </div>
+
+        <div class="courses-grid" id="home-courses-grid">
+            <!-- Loaded dynamically from API -->
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-header center">
+            <h2>Why Choose SkillTrix?</h2>
+            <p>Our platform is designed to give you the best learning experience.</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg class="stx-icon stx-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </div>
+                <h3>Expert Curriculum</h3>
+                <p>Structured modular video tracks built around real production engineering workflows.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg class="stx-icon stx-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <h3>QR-Verified Certificates</h3>
+                <p>Official PDF credentials backed by unique cryptographic verification links and QR codes.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg class="stx-icon stx-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/></svg>
+                </div>
+                <h3>Live Whiteboard &amp; Polls</h3>
+                <p>Interactive multi-user Socket.io drawing boards, live room polls, and peer messaging.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <svg class="stx-icon stx-icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+                </div>
+                <h3>Global Leaderboard</h3>
+                <p>Earn Bronze, Silver, Gold, and Platinum badges as you master server-graded assessments.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Learning Workflow Section -->
+    <section class="testimonials-section" id="workflow">
+        <div class="section-header center">
+            <span class="stx-pill stx-pill-brand">Structured Architecture</span>
+            <h2>How SkillTrix Works</h2>
+            <p>A transparent learning flow designed from preview to verified credentials.</p>
+        </div>
+        <div class="testimonials-grid">
+            <article class="testimonial-card">
+                <span class="stx-pill stx-pill-info">Step 01</span>
+                <h3>Inspect Before Enrolling</h3>
+                <p class="review-text">Review public course descriptions, module titles, lesson counts, and verified student ratings directly before choosing a track.</p>
+            </article>
+            <article class="testimonial-card">
+                <span class="stx-pill stx-pill-brand">Step 02</span>
+                <h3>Learn Without Friction</h3>
+                <p class="review-text">Stream multi-speed lessons with saved timestamp resume, synchronized lesson markdown notes, and a built-in Pomodoro timer.</p>
+            </article>
+            <article class="testimonial-card">
+                <span class="stx-pill stx-pill-success">Step 03</span>
+                <h3>Prove What You Built</h3>
+                <p class="review-text">Pass server-graded course quizzes and instructor assignments to earn unique PDF certificates with public QR verification.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact-section" id="contact">
+        <div class="section-header center">
+            <h2>Get in Touch</h2>
+            <p>Have questions about cohorts, certificates, or enterprise access? Send us a note.</p>
+        </div>
+        <div class="contact-card">
+            <form id="contact-form">
+                <div class="form-group">
+                    <label for="contact-name">Full Name</label>
+                    <input type="text" id="contact-name" placeholder="Jane Doe" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-email">Email Address</label>
+                    <input type="email" id="contact-email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="contact-message">Message</label>
+                    <textarea id="contact-message" rows="4" placeholder="How can we help?" required></textarea>
+                </div>
+                <button type="submit" class="btn-primary btn-block btn-rect">Send Message</button>
+            </form>
+        </div>
+    </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <h3>SkillTrix</h3>
+                <p>Empowering learners with production-grade skills and verifiable certificates.</p>
+            </div>
+            <div class="footer-links">
+                <h4>Platform</h4>
+                <ul>
+                    <li><a href="courses.html">Browse Courses</a></li>
+                    <li><a href="leaderboard.html">Leaderboard</a></li>
+                    <li><a href="verify-certificate.html">Verify Certificate</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="#features">About Us</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                    <li><a href="#privacy" id="privacy-link">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div class="footer-subscribe">
+                <h4>Subscribe</h4>
+                <p>Get the latest updates on new courses.</p>
+                <div class="subscribe-form">
+                    <input type="email" aria-label="Email address for newsletter updates" placeholder="Email address">
+                    <button type="button">Join</button>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 SkillTrix Platform. All rights reserved.
+        </div>
+    </footer>
+
+    <!-- Demo Modal -->
+    <div id="demo-modal" class="stx-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+        <div class="stx-modal-card">
+            <div class="stx-modal-head">
+                <h3 id="demo-modal-title">SkillTrix Platform Walkthrough</h3>
+                <button type="button" id="close-demo-modal" class="stx-modal-close" aria-label="Close demo modal">&times;</button>
+            </div>
+            <div class="demo-walkthrough-preview">
+                <p class="hero-preview-desc">Preview how SkillTrix combines structured video lessons, cloud markdown notes, timed quizzes, and QR-verified completion certificates.</p>
+                <div class="demo-walkthrough-steps">
+                    <div class="demo-walkthrough-step"><strong>1. Browse &amp; Preview</strong><span>Inspect public course outcomes and syllabus titles before enrolling.</span></div>
+                    <div class="demo-walkthrough-step"><strong>2. Structured Learning</strong><span>Resume saved video timestamps, keep synchronized lesson notes, and focus with the built-in timer.</span></div>
+                    <div class="demo-walkthrough-step"><strong>3. Assess &amp; Verify</strong><span>Complete module assignments and quizzes to earn a publicly verifiable QR certificate.</span></div>
+                </div>
+                <div class="demo-walkthrough-actions">
+                    <a href="courses.html" class="cta-btn">Explore Catalog</a>
+                </div>
+            </div>
+            <p class="modal-caption">Explore interactive video lessons, real-time whiteboards &amp; polls, server-graded final quizzes, and QR-verifiable PDF certificates.</p>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+    <div id="privacy-modal" class="stx-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="privacy-modal-title">
+        <div class="stx-modal-card stx-modal-card-narrow">
+            <div class="stx-modal-head">
+                <h3 id="privacy-modal-title">Privacy Policy</h3>
+                <button type="button" id="close-privacy-modal" class="stx-modal-close" aria-label="Close privacy policy modal">&times;</button>
+            </div>
+            <p class="modal-caption">SkillTrix collects only your authentication details, enrollment records, quiz scores, and certificate metadata necessary to provide courses, process Razorpay payments securely, and publicly verify earned certificates via their Certificate ID or QR code.</p>
+        </div>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { initHeroSection } from "../pages/home/hero-section.js";
+        import { initContactAndFeatures } from "../pages/home/features-section.js";
+        import { initPopularCourses } from "../pages/home/popular-courses.js";
+        import { syncNavbarAuthState } from "../components/navbar.js";
+        import { initNewsletterForm } from "../components/footer.js";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            syncNavbarAuthState();
+            initHeroSection();
+            initPopularCourses();
+            initContactAndFeatures();
+            initNewsletterForm();
+
+            const privacyLink = document.getElementById("privacy-link");
+            const privacyModal = document.getElementById("privacy-modal");
+            const closePrivacy = document.getElementById("close-privacy-modal");
+            const closePrivacyModal = () => {
+                if (privacyModal) privacyModal.style.display = "none";
+            };
+            if (privacyLink && privacyModal) {
+                privacyLink.addEventListener("click", (e) => {
+                    e.preventDefault();
+                    privacyModal.style.display = "flex";
+                });
+                privacyModal.addEventListener("click", (e) => {
+                    if (e.target === privacyModal) closePrivacyModal();
+                });
+                document.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape" && privacyModal.style.display === "flex") closePrivacyModal();
+                });
+            }
+            if (closePrivacy && privacyModal) {
+                closePrivacy.addEventListener("click", closePrivacyModal);
+            }
+        });
+    </script>
+</body>
+
+</html>

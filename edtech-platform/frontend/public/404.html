@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="The requested SkillTrix page could not be found.">
+    <title>404 Page Not Found - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="/frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/frontend/styles/main.css">
+    <link rel="stylesheet" href="/frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="/frontend/styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar">
+        <a href="/frontend/public/index.html" class="logo">
+            <img src="/frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm">
+        </a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="/frontend/public/courses.html" class="login-btn">Courses</a>
+        </div>
+    </nav>
+
+    <main class="error-page-wrap">
+        <div class="error-page-card">
+            <div class="error-illustration" aria-hidden="true">
+                <svg viewBox="0 0 120 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="14" y="14" width="92" height="54" rx="10" stroke="var(--primary-color)" opacity="0.35"/>
+                    <circle cx="52" cy="40" r="14" stroke="var(--primary-color)"/>
+                    <path d="M62 50l14 14" stroke="var(--primary-color)"/>
+                    <path d="M47 40h10" stroke="var(--primary-color)"/>
+                </svg>
+            </div>
+            <div class="error-code-badge tnum">404</div>
+            <h1>Page Not Found</h1>
+            <p class="error-page-desc">
+                The page or learning resource you requested does not exist or may have moved.
+            </p>
+            <div class="error-page-actions">
+                <a href="/frontend/public/index.html" class="btn-primary">Back to Home</a>
+                <a href="/frontend/public/courses.html" class="btn-secondary">Browse Courses</a>
+                <a href="/frontend/public/dashboard.html" class="btn-secondary">Student Dashboard</a>
+            </div>
+        </div>
+    </main>
+
+    <script src="/frontend/scripts/darkmode.js"></script>
+</body>
+</html>

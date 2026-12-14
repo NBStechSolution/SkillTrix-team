@@ -1,0 +1,80 @@
+/* Dashboard workspace & mobile navigation styles layered cleanly on Concept A tokens */
+.progress-bar-container {
+    width: 100%;
+    height: 8px;
+    background-color: var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    background-color: var(--primary-color);
+    border-radius: 4px;
+    transition: width 0.3s ease;
+}
+
+@media (max-width: 900px) {
+    .dashboard-layout {
+        flex-direction: column;
+    }
+    .sidebar {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        padding: 0.9rem 1rem !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .sidebar-user {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        text-align: left !important;
+        margin-bottom: 0.85rem !important;
+        padding-bottom: 0.85rem !important;
+    }
+    .sidebar-avatar {
+        position: relative;
+        width: 44px !important;
+        height: 44px !important;
+        font-size: 1rem !important;
+        margin: 0 !important;
+        flex-shrink: 0;
+    }
+    .sidebar-nav {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+    }
+    .sidebar-link {
+        white-space: nowrap;
+        min-height: 44px;
+        padding: 0.5rem 0.75rem !important;
+        border-radius: var(--radius-md) !important;
+        border-left: none !important;
+        background: var(--bg-subtle);
+        font-size: 0.84rem;
+        gap: 0.5rem !important;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sidebar-link.active {
+        background: var(--primary-soft) !important;
+        color: var(--primary-ink) !important;
+        border: 1px solid var(--border-strong);
+    }
+    .main-content {
+        margin-left: 0 !important;
+        padding-bottom: 6rem !important;
+    }
+    .dash-stats {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (max-width: 359px) {
+    .sidebar-nav {
+        grid-template-columns: 1fr;
+    }
+}

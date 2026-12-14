@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SkillTrix student dashboard for tracking enrolled courses, progress, streaks, and certificates.">
+    <title>Dashboard - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+    <link rel="stylesheet" href="../styles/dashboard.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+
+        <div class="nav-actions">
+            <div class="notif-trigger" id="notification-bell" role="button" tabindex="0" aria-label="Notifications">
+                <span class="notif-icon" data-stx-icon="bell"></span>
+                <span id="notif-badge" class="notif-badge-dot tnum" aria-hidden="true">0</span>
+                <div id="notif-dropdown" class="notif-dropdown-panel">
+                    <div class="notif-dropdown-head">
+                        <span>Notifications</span>
+                        <span class="notif-mark-btn" id="mark-all-read">Mark all read</span>
+                    </div>
+                    <div id="notif-list" class="notif-scroll-list">
+                        <div class="notif-empty-row">No new notifications</div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="index.html" class="login-btn" data-action="logout">Log Out</a>
+        </div>
+    </nav>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="user-avatar-text">
+                    ST
+                    <span id="user-online-dot" class="user-online-badge"></span>
+                </div>
+                <h3 id="user-name-text">Student Name</h3>
+                <p id="user-rank-text">Rank: Pending</p>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="sidebar-link active"><span class="sidebar-link-icon" data-stx-icon="home"></span> Dashboard</a>
+                <a href="courses.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="book"></span> Browse Courses</a>
+                <a href="live-class.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="video"></span> Live Class</a>
+                <a href="my-orders.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="layers"></span> Orders &amp; Invoices</a>
+                <a href="certificate.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="award"></span> Certificates</a>
+                <a href="leaderboard.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="trophy"></span> Leaderboard</a>
+                <a href="messages.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="message"></span> Messages</a>
+                <a href="profile.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="settings"></span> Settings</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header dash-hero-bar">
+                <div>
+                    <span class="stx-pill-brand">Student Workspace</span>
+                    <h1 id="welcome-text">Welcome back</h1>
+                </div>
+                <a href="courses.html" class="btn-primary">Browse New Courses</a>
+            </div>
+
+            <div class="dash-stats">
+                <div class="stat-card">
+                    <div class="stat-icon bg-indigo-light" data-stx-icon="book"></div>
+                    <div class="stat-info">
+                        <h4>Enrolled Courses</h4>
+                        <p id="stat-enrolled" class="tnum">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon bg-emerald-light" data-stx-icon="checkCircle"></div>
+                    <div class="stat-info">
+                        <h4>Completed Certificates</h4>
+                        <p id="stat-certs" class="tnum">0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon bg-orange-light" data-stx-icon="flame"></div>
+                    <div class="stat-info">
+                        <h4>Average Quiz Score</h4>
+                        <p id="stat-score" class="tnum">0%</p>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="section-title">Continue Learning</h2>
+            <div class="courses-grid" id="active-courses-grid"></div>
+        </main>
+    </div>
+
+    <div class="ai-widget">
+        <button class="ai-btn" id="ai-toggle-btn" type="button" aria-label="Open SkillTrix AI Tutor" data-stx-icon="sparkles"></button>
+        <div class="ai-chat-window" id="ai-chat-window">
+            <div class="ai-chat-header">
+                <div>
+                    <div>SkillTrix AI Tutor</div>
+                    <div class="ai-subtitle">Instant study guidance</div>
+                </div>
+                <button id="ai-close-btn" class="ai-close-icon" type="button" aria-label="Close AI Tutor">&times;</button>
+            </div>
+            <div class="ai-chat-messages" id="ai-messages">
+                <div class="ai-msg bot">Hi! I'm your AI Study Assistant. Choose a quick prompt below or ask any topic question.</div>
+            </div>
+            <div class="ai-quick-prompts">
+                <button type="button" class="ai-chip-btn" data-ai-prompt="Explain async/await and Promises simply">Explain async/await</button>
+                <button type="button" class="ai-chip-btn" data-ai-prompt="Give me a 15-minute quiz prep checklist">Quiz checklist</button>
+                <button type="button" class="ai-chip-btn" data-ai-prompt="Suggest a daily study routine for full-stack courses">Study schedule</button>
+            </div>
+            <div class="ai-chat-input">
+                <input type="text" id="ai-input" placeholder="Ask a question...">
+                <button id="ai-send-btn" type="button" aria-label="Send message">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module" src="../scripts/presence.js"></script>
+    <script type="module">
+        import { collection, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { db } from "../scripts/config.js";
+        import { apiRequest, escapeHtml, requireAuth, bindLogoutButtons } from "../scripts/api.js";
+        import { showToast } from "../components/toast.js";
+        import { ICONS, getCourseArtworkSvg } from "../components/icons.js";
+        import { renderCourseSkeletons } from "../components/skeletons.js";
+
+        function getSeenNotifs() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem("seen_notifs") || "[]");
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            bindLogoutButtons();
+            document.querySelectorAll("[data-stx-icon]").forEach((el) => {
+                const key = el.getAttribute("data-stx-icon");
+                if (ICONS[key]) el.innerHTML = ICONS[key];
+            });
+            const grid = document.getElementById("active-courses-grid");
+            if (grid) renderCourseSkeletons(grid, 3);
+
+            const user = await requireAuth();
+            if (!user) return;
+
+            const safeName = user.name || "Student";
+            document.getElementById("welcome-text").textContent = `Welcome back, ${safeName.split(" ")[0]}`;
+            document.getElementById("user-name-text").textContent = safeName;
+            document.getElementById("user-avatar-text").childNodes[0].nodeValue = safeName.substring(0, 2).toUpperCase();
+            document.getElementById("user-rank-text").textContent = `Rank: ${user.rank || "Pending"}`;
+
+            try {
+                const res = await apiRequest("/api/students/dashboard");
+                const { stats, enrolledCourses } = res.data;
+
+                document.getElementById("stat-enrolled").textContent = stats.enrolledCount;
+                document.getElementById("stat-certs").textContent = stats.certificatesCount;
+                document.getElementById("stat-score").textContent = `${stats.averageScore}%`;
+                document.getElementById("user-rank-text").textContent = `Rank: ${stats.rank}`;
+
+                if (!enrolledCourses || enrolledCourses.length === 0) {
+                    grid.innerHTML = `
+                        <div class="stx-empty-state dash-empty-card">
+                            <h3>Start your first course</h3>
+                            <p>You have not enrolled in any courses yet. Explore our instructor-led tracks to start learning.</p>
+                            <a href="courses.html" class="btn-primary">Browse Catalog →</a>
+                        </div>`;
+                } else {
+                    grid.innerHTML = "";
+                    enrolledCourses.forEach((course) => {
+                        const card = document.createElement("div");
+                        card.className = "course-card";
+                        const pct = Number(course.progressPercent || 0);
+                        const cat = String(course.category || "Course").trim();
+                        const catLower = cat.toLowerCase();
+                        let tagClass = "tag-web";
+                        if (catLower.includes("data") || catLower.includes("ai")) tagClass = "tag-python";
+                        if (catLower.includes("design")) tagClass = "tag-design";
+                        const rawDesc = String(course.description || "").trim();
+                        const safeDesc = /SkillTrix Logo\s+ADMIN/i.test(rawDesc)
+                            ? "Structured hands-on SkillTrix cohort track."
+                            : (rawDesc || "Continue learning inside the course player.");
+                        const hasSafeThumb = typeof course.thumbnailUrl === "string" && /^https?:\/\//i.test(course.thumbnailUrl.trim());
+                        card.innerHTML = `
+                            <div class="course-img ${escapeHtml(course.theme || "bg-indigo")}">
+                                ${getCourseArtworkSvg(cat)}
+                                ${hasSafeThumb ? `<img class="course-cover-img" src="${escapeHtml(course.thumbnailUrl.trim())}" alt="${escapeHtml(course.title)} cover" width="320" height="180" loading="lazy">` : ""}
+                                <div class="course-category-overlay">
+                                    <span class="course-tag ${tagClass}">${escapeHtml(cat)}</span>
+                                </div>
+                            </div>
+                            <div class="course-info">
+                                <h3>${escapeHtml(course.title)}</h3>
+                                <p class="course-desc-clamp">${escapeHtml(safeDesc)}</p>
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar" style="width: ${pct}%;"></div>
+                                </div>
+                                <div class="progress-text tnum">
+                                    <span>${pct}% Complete</span>
+                                    <span>${Number(course.completedLessonsCount || 0)} lesson${Number(course.completedLessonsCount || 0) === 1 ? "" : "s"} done</span>
+                                </div>
+                                <div class="dash-course-actions">
+                                    <a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-primary btn-sm dash-continue-btn">Continue</a>
+                                    <a href="live-class.html?courseId=${encodeURIComponent(course.id)}" class="btn-secondary btn-sm">Live Class</a>
+                                </div>
+                            </div>
+                        `;
+                        const imgEl = card.querySelector(".course-cover-img");
+                        if (imgEl) imgEl.addEventListener("error", () => imgEl.remove());
+                        grid.appendChild(card);
+                    });
+                }
+            } catch (err) {
+                console.error("Dashboard load error:", err);
+                showToast("Could not load dashboard metrics: " + (err.message || "Network error"), { type: "error" });
+                const grid = document.getElementById("active-courses-grid");
+                if (grid) {
+                    grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 2rem; background-color: var(--card-bg); border-radius: 1rem; border: 1px solid #FECACA; color: #E11D48;">Unable to load courses right now. Please refresh to retry.</div>`;
+                }
+            }
+
+            // Online Presence Indicator
+            document.addEventListener("presence_updated", () => {
+                document.getElementById("user-online-dot").style.display = "block";
+            });
+
+            // AI Tutor API Integration
+            const aiToggleBtn = document.getElementById("ai-toggle-btn");
+            const aiChatWindow = document.getElementById("ai-chat-window");
+            const aiCloseBtn = document.getElementById("ai-close-btn");
+            const aiInput = document.getElementById("ai-input");
+            const aiSendBtn = document.getElementById("ai-send-btn");
+            const aiMessages = document.getElementById("ai-messages");
+
+            aiToggleBtn.addEventListener("click", () => {
+                aiChatWindow.style.display = aiChatWindow.style.display === "flex" ? "none" : "flex";
+            });
+            aiCloseBtn.addEventListener("click", () => { aiChatWindow.style.display = "none"; });
+
+            function addAiMessage(text, isUser) {
+                const div = document.createElement("div");
+                div.className = `ai-msg ${isUser ? "user" : "bot"}`;
+                div.textContent = text;
+                aiMessages.appendChild(div);
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+            }
+
+            async function handleAiSend() {
+                const text = aiInput.value.trim();
+                if (!text || aiSendBtn.disabled) return;
+                addAiMessage(text, true);
+                aiInput.value = "";
+                aiSendBtn.disabled = true;
+
+                const typingNode = document.createElement("div");
+                typingNode.className = "ai-msg bot ai-typing-msg";
+                typingNode.textContent = "Thinking...";
+                aiMessages.appendChild(typingNode);
+                aiMessages.scrollTop = aiMessages.scrollHeight;
+
+                try {
+                    const res = await apiRequest("/api/ai/chat", {
+                        method: "POST",
+                        body: JSON.stringify({ question: text }),
+                    });
+                    typingNode.remove();
+                    addAiMessage(res.data?.reply || "Unable to respond right now.", false);
+                } catch (err) {
+                    typingNode.remove();
+                    addAiMessage("Error contacting AI Tutor: " + err.message, false);
+                } finally {
+                    aiSendBtn.disabled = false;
+                }
+            }
+
+            aiSendBtn.addEventListener("click", handleAiSend);
+            aiInput.addEventListener("keypress", (e) => { if (e.key === "Enter") handleAiSend(); });
+            document.querySelectorAll("[data-ai-prompt]").forEach((chip) => {
+                chip.addEventListener("click", () => {
+                    aiInput.value = chip.getAttribute("data-ai-prompt") || "";
+                    handleAiSend();
+                });
+            });
+
+            // Real-Time Notifications Listener
+            const bell = document.getElementById("notification-bell");
+            const dropdown = document.getElementById("notif-dropdown");
+            const badge = document.getElementById("notif-badge");
+            const list = document.getElementById("notif-list");
+            const markReadBtn = document.getElementById("mark-all-read");
+
+            bell.addEventListener("click", (e) => {
+                if (e.target === markReadBtn) return;
+                const isVisible = window.getComputedStyle(dropdown).display !== "none";
+                dropdown.style.display = isVisible ? "none" : "block";
+            });
+            document.addEventListener("click", (e) => {
+                if (!bell.contains(e.target)) {
+                    dropdown.style.display = "none";
+                }
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    dropdown.style.display = "none";
+                    if (aiChatWindow.style.display === "flex") aiChatWindow.style.display = "none";
+                }
+            });
+
+            markReadBtn.addEventListener("click", () => {
+                badge.style.display = "none";
+                const ids = [];
+                list.querySelectorAll(".notif-item").forEach((item) => {
+                    item.style.backgroundColor = "transparent";
+                    if (item.dataset.id) ids.push(item.dataset.id);
+                });
+                const existing = getSeenNotifs();
+                localStorage.setItem("seen_notifs", JSON.stringify(Array.from(new Set([...existing, ...ids]))));
+            });
+
+            if (db) {
+                const q = query(collection(db, "announcements"), orderBy("timestamp", "desc"), limit(10));
+                onSnapshot(q, (snapshot) => {
+                    if (snapshot.empty) return;
+                    list.innerHTML = "";
+                    let newIncoming = 0;
+                    const seenArr = getSeenNotifs();
+
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        const isNew = !seenArr.includes(docSnap.id);
+                        if (isNew) newIncoming++;
+
+                        const div = document.createElement("div");
+                        div.className = "notif-item";
+                        div.dataset.id = docSnap.id;
+                        div.style.cssText = `padding: 1rem; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; background: ${isNew ? "rgba(79, 70, 229, 0.05)" : "transparent"}; cursor: pointer;`;
+                        const timeStr = data.timestamp?.toDate ? new Date(data.timestamp.toDate()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Just now";
+                        div.innerHTML = `
+                            <div style="font-weight: 600; color: var(--text-color); margin-bottom: 0.25rem;">${escapeHtml(data.title)}</div>
+                            <div style="color: var(--text-muted);">${escapeHtml(data.message)}</div>
+                            <div style="font-size: 0.75rem; color: #94A3B8; margin-top: 0.5rem;">${escapeHtml(timeStr)}</div>
+                        `;
+                        div.addEventListener("click", () => {
+                            const updatedSeen = getSeenNotifs();
+                            if (!updatedSeen.includes(docSnap.id)) {
+                                updatedSeen.push(docSnap.id);
+                                localStorage.setItem("seen_notifs", JSON.stringify(updatedSeen));
+                            }
+                            div.style.backgroundColor = "transparent";
+                        });
+                        list.appendChild(div);
+                    });
+
+                    if (newIncoming > 0) {
+                        badge.textContent = newIncoming;
+                        badge.style.display = "flex";
+                    } else {
+                        badge.style.display = "none";
+                    }
+                }, (err) => {
+                    console.warn("Notifications subscription skipped:", err.message);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

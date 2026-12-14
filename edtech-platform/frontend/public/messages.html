@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Direct real-time messaging between SkillTrix students and instructors.">
+    <title>Direct Messages - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="dashboard.html" class="login-btn">Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="msg-layout" id="msg-layout-root">
+        <aside class="contacts-sidebar">
+            <div class="contacts-header">
+                <h2>Messages</h2>
+                <input type="search" id="contact-search-input" class="contact-search-input" placeholder="Search contacts..." aria-label="Search contacts">
+            </div>
+            <div class="contact-list" id="contact-list">
+                <p class="contact-loading-msg">Loading contacts...</p>
+            </div>
+        </aside>
+
+        <main class="chat-area" id="chat-area" style="display: none;">
+            <div class="chat-header">
+                <button type="button" id="mobile-back-btn" class="mobile-back-btn" aria-label="Back to contacts">← Back</button>
+                <div class="contact-avatar" id="chat-header-avatar"></div>
+                <div class="chat-header-meta">
+                    <div id="current-chat-name">Select a contact</div>
+                    <div id="current-chat-status"></div>
+                </div>
+            </div>
+            <div class="chat-messages" id="chat-messages-container"></div>
+            <div class="chat-error-note" id="chat-error-note" role="alert"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Type your message here..." maxlength="2000">
+                <button type="button" id="chat-send-btn">Send</button>
+            </div>
+        </main>
+
+        <main class="chat-area" id="empty-state">
+            <div class="empty-state stx-empty-state">
+                <div class="empty-msg-svg" aria-hidden="true">
+                    <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <h2>Your Messages</h2>
+                <p>Select a student or instructor from the sidebar to start chatting in real time.</p>
+            </div>
+        </main>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { apiRequest, escapeHtml, requireAuth } from "../scripts/api.js";
+        import { getAuthenticatedSocket } from "../scripts/presence.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const currentUser = await requireAuth();
+            if (!currentUser) return;
+            const myUid = currentUser.uid;
+
+            const socket = await getAuthenticatedSocket();
+            let activeChatId = null;
+            let contacts = [];
+            let sending = false;
+            const unreadCounts = new Map();
+            let lastMessageDateKey = null;
+
+            const layoutRoot = document.getElementById("msg-layout-root");
+            const mobileBackBtn = document.getElementById("mobile-back-btn");
+            const contactListEl = document.getElementById("contact-list");
+            const chatAreaEl = document.getElementById("chat-area");
+            const emptyStateEl = document.getElementById("empty-state");
+            const messagesContainer = document.getElementById("chat-messages-container");
+            const chatErrorNote = document.getElementById("chat-error-note");
+            const chatInput = document.getElementById("chat-input");
+            const sendBtn = document.getElementById("chat-send-btn");
+
+            const contactSearchInput = document.getElementById("contact-search-input");
+            let contactFilterQuery = "";
+
+            if (contactSearchInput) {
+                contactSearchInput.addEventListener("input", () => {
+                    contactFilterQuery = contactSearchInput.value.trim().toLowerCase();
+                    renderContacts();
+                });
+            }
+
+            mobileBackBtn.addEventListener("click", () => {
+                layoutRoot.classList.remove("mobile-chat-open");
+            });
+
+            function showChatError(msg) {
+                if (!chatErrorNote) return;
+                if (!msg) {
+                    chatErrorNote.style.display = "none";
+                    chatErrorNote.textContent = "";
+                } else {
+                    chatErrorNote.style.display = "block";
+                    chatErrorNote.textContent = msg;
+                }
+            }
+
+            async function loadContacts() {
+                contactListEl.innerHTML = '<p style="padding:1rem; color:var(--text-muted); font-size:0.9rem;">Loading contacts...</p>';
+                try {
+                    const res = await apiRequest("/api/students/contacts");
+                    contacts = res.data || [];
+                } catch (err) {
+                    contacts = [];
+                    contactListEl.innerHTML = `<p style="padding:1rem; color:var(--stx-danger-ink); font-size:0.9rem;">${escapeHtml(err.message || "Could not load contacts.")}</p>`;
+                    return;
+                }
+                renderContacts();
+            }
+
+            function renderContacts() {
+                contactListEl.innerHTML = "";
+                const filtered = contactFilterQuery
+                    ? contacts.filter((c) => `${c.name || ""} ${c.role || ""}`.toLowerCase().includes(contactFilterQuery))
+                    : contacts;
+                if (filtered.length === 0) {
+                    contactListEl.innerHTML = `<p class="contact-loading-msg">${contactFilterQuery ? "No matching contacts." : "No other users found yet."}</p>`;
+                    return;
+                }
+
+                filtered.forEach((contact) => {
+                    const isOnline = window.isUserOnline && window.isUserOnline(contact.uid);
+                    const unread = unreadCounts.get(contact.uid) || 0;
+                    const div = document.createElement("div");
+                    div.className = `contact-item ${activeChatId === contact.uid ? "active" : ""}`;
+                    div.setAttribute("role", "button");
+                    div.setAttribute("tabindex", "0");
+                    div.onclick = () => openChat(contact);
+                    div.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openChat(contact); } };
+                    div.innerHTML = `
+                        <div class="contact-avatar">
+                            ${escapeHtml((contact.name || "U").substring(0, 2).toUpperCase())}
+                            <div class="online-dot" style="display: ${isOnline ? "block" : "none"}"></div>
+                        </div>
+                        <div class="contact-info">
+                            <div class="contact-name">${escapeHtml(contact.name)}</div>
+                            <div class="contact-status">${isOnline ? "Online" : escapeHtml(contact.role)}</div>
+                        </div>
+                        ${unread > 0 ? `<span class="unread-badge tnum" aria-label="${unread} unread messages">${unread}</span>` : ""}
+                    `;
+                    contactListEl.appendChild(div);
+                });
+            }
+
+            async function openChat(contact) {
+                activeChatId = contact.uid;
+                unreadCounts.delete(contact.uid);
+                lastMessageDateKey = null;
+                showChatError("");
+                renderContacts();
+                emptyStateEl.style.display = "none";
+                chatAreaEl.style.display = "flex";
+                layoutRoot.classList.add("mobile-chat-open");
+
+                const contactLabel = contact.name || "User";
+                document.getElementById("current-chat-name").textContent = contactLabel;
+                document.getElementById("chat-header-avatar").textContent = contactLabel.substring(0, 2).toUpperCase();
+                const isOnline = window.isUserOnline && window.isUserOnline(contact.uid);
+                document.getElementById("current-chat-status").textContent = isOnline ? "Online now" : contact.role;
+                document.getElementById("current-chat-status").style.color = isOnline ? "var(--stx-success-ink)" : "var(--text-muted)";
+
+                await loadMessages();
+            }
+
+            async function loadMessages() {
+                if (!activeChatId) return;
+                messagesContainer.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:1rem;">Loading messages...</div>';
+                try {
+                    const res = await apiRequest(`/api/messages/${encodeURIComponent(activeChatId)}`);
+                    const msgs = res.data || [];
+                    messagesContainer.innerHTML = "";
+                    if (msgs.length === 0) {
+                        addMessageToUI("Say hi to start the conversation!", false, Date.now());
+                    } else {
+                        msgs.forEach((m) => addMessageToUI(m.text, m.senderId === myUid, m.time || Date.now()));
+                    }
+                } catch (err) {
+                    messagesContainer.innerHTML = "";
+                    showChatError("Could not load conversation history: " + err.message);
+                }
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            function formatChatDateLabel(timeVal) {
+                const dt = new Date(timeVal);
+                const now = new Date();
+                const yesterday = new Date(now);
+                yesterday.setDate(now.getDate() - 1);
+                if (dt.toDateString() === now.toDateString()) return "Today";
+                if (dt.toDateString() === yesterday.toDateString()) return "Yesterday";
+                return dt.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+            }
+
+            function addMessageToUI(text, isMine, timeVal) {
+                const dt = new Date(timeVal);
+                const dateKey = dt.toDateString();
+                if (dateKey !== lastMessageDateKey) {
+                    lastMessageDateKey = dateKey;
+                    const sep = document.createElement("div");
+                    sep.className = "chat-date-divider";
+                    sep.innerHTML = `<span>${escapeHtml(formatChatDateLabel(timeVal))}</span>`;
+                    messagesContainer.appendChild(sep);
+                }
+
+                const div = document.createElement("div");
+                div.className = `msg-bubble ${isMine ? "sent" : "received"}`;
+                const timeFormatted = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                div.innerHTML = `
+                    <div>${escapeHtml(text)}</div>
+                    <span class="msg-time tnum">${escapeHtml(timeFormatted)}</span>
+                `;
+                messagesContainer.appendChild(div);
+            }
+
+            async function sendMessage() {
+                const text = chatInput.value.trim();
+                if (!text || !activeChatId || sending) return;
+                showChatError("");
+                sending = true;
+                sendBtn.disabled = true;
+
+                try {
+                    if (socket && socket.connected) {
+                        chatInput.value = "";
+                        socket.emit("private_message", { targetId: activeChatId, text });
+                    } else {
+                        const res = await apiRequest(`/api/messages/${encodeURIComponent(activeChatId)}`, {
+                            method: "POST",
+                            body: JSON.stringify({ text }),
+                        });
+                        chatInput.value = "";
+                        addMessageToUI(res.data.text, true, res.data.time || Date.now());
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                } catch (err) {
+                    showChatError("Failed to send message: " + err.message);
+                } finally {
+                    sending = false;
+                    sendBtn.disabled = false;
+                }
+            }
+
+            sendBtn.addEventListener("click", sendMessage);
+            chatInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+            if (socket) {
+                socket.on("private_message", (msgData) => {
+                    const otherPartyId = msgData.senderId === myUid ? msgData.targetId : msgData.senderId;
+                    if (activeChatId === otherPartyId) {
+                        addMessageToUI(msgData.text, msgData.senderId === myUid, msgData.time || Date.now());
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    } else if (msgData.senderId !== myUid) {
+                        unreadCounts.set(otherPartyId, (unreadCounts.get(otherPartyId) || 0) + 1);
+                        renderContacts();
+                    }
+                });
+                socket.on("private_message_error", (errPayload) => {
+                    showChatError(errPayload?.error || "Message could not be delivered.");
+                });
+            }
+
+            document.addEventListener("presence_updated", renderContacts);
+            await loadContacts();
+        });
+    </script>
+</body>
+</html>

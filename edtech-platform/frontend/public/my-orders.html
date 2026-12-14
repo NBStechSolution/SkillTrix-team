@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Review your SkillTrix enrollment orders, payment receipts, and GST invoices.">
+    <title>Orders &amp; GST Invoices - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+    <link rel="stylesheet" href="../styles/dashboard.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed cert-no-print">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="dashboard.html" class="login-btn">Dashboard</a>
+        </div>
+    </nav>
+
+    <div class="dashboard-layout">
+        <aside class="sidebar cert-no-print">
+            <div class="sidebar-user">
+                <div class="sidebar-avatar" id="orders-avatar">ST</div>
+                <h3 id="orders-user-name">Student</h3>
+                <p>Billing &amp; Receipts</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="home"></span> Dashboard</a>
+                <a href="courses.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="book"></span> Browse Courses</a>
+                <a href="my-orders.html" class="sidebar-link active"><span class="sidebar-link-icon" data-stx-icon="layers"></span> Orders &amp; Invoices</a>
+                <a href="certificate.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="award"></span> Certificates</a>
+                <a href="leaderboard.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="trophy"></span> Leaderboard</a>
+                <a href="messages.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="message"></span> Messages</a>
+                <a href="profile.html" class="sidebar-link"><span class="sidebar-link-icon" data-stx-icon="settings"></span> Settings</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header dash-hero-bar cert-no-print">
+                <div>
+                    <span class="stx-pill-brand">Student Billing</span>
+                    <h1>Orders &amp; GST Invoices</h1>
+                </div>
+                <a href="courses.html" class="btn-primary btn-sm">Browse Courses</a>
+            </div>
+
+            <div class="orders-table-card cert-no-print">
+                <div class="table-wrap">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Payment / Order ID</th>
+                                <th>Course</th>
+                                <th>Base + GST</th>
+                                <th>Total Paid</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-tbody">
+                            <tr><td colspan="7" class="table-empty-cell">Loading your payment history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="invoice-preview-modal" class="stx-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="inv-heading">
+                <div class="stx-modal-card invoice-card" id="invoice-print-sheet">
+                    <div class="stx-modal-head cert-no-print">
+                        <h3 id="inv-heading">Tax Invoice</h3>
+                        <button type="button" id="close-invoice-btn" class="stx-modal-close" aria-label="Close invoice modal">&times;</button>
+                    </div>
+                    <div class="invoice-sheet-head">
+                        <div>
+                            <img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm">
+                            <p class="invoice-muted">SkillTrix EdTech Platform · SAC 999293</p>
+                        </div>
+                        <div class="invoice-meta-right tnum">
+                            <div><strong id="inv-number">INV-00000000</strong></div>
+                            <div id="inv-date" class="invoice-muted">--</div>
+                        </div>
+                    </div>
+                    <div class="invoice-billed-box">
+                        <div><strong>Billed To:</strong> <span id="inv-student">--</span></div>
+                        <div class="invoice-muted" id="inv-email">--</div>
+                    </div>
+                    <div class="invoice-line-items">
+                        <div class="invoice-line"><span>Course: <strong id="inv-course">--</strong></span><strong id="inv-base" class="tnum">₹0</strong></div>
+                        <div class="invoice-line"><span>IGST / GST (18%)</span><span id="inv-tax" class="tnum">₹0</span></div>
+                        <div class="invoice-line"><span>Referral Discount</span><span id="inv-discount" class="tnum">-₹0</span></div>
+                        <div class="invoice-line invoice-line-total"><span>Total Paid</span><strong id="inv-total" class="tnum">₹0</strong></div>
+                    </div>
+                    <p class="invoice-muted tnum">Payment Ref: <span id="inv-pay-id">--</span> · Status: <strong id="inv-status">SUCCESS</strong></p>
+                    <div class="cert-actions-row cert-no-print" style="margin-top: 1.25rem;">
+                        <button type="button" id="print-invoice-btn" class="btn-primary btn-sm">Print / Save PDF</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { apiRequest, escapeHtml, requireAuth } from "../scripts/api.js";
+        import { ICONS } from "../components/icons.js";
+        import { showToast } from "../components/toast.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            document.querySelectorAll("[data-stx-icon]").forEach((el) => {
+                const key = el.getAttribute("data-stx-icon");
+                if (ICONS[key]) el.innerHTML = ICONS[key];
+            });
+
+            const user = await requireAuth();
+            if (!user) return;
+            const safeName = user.name || "Student";
+            document.getElementById("orders-user-name").textContent = safeName;
+            document.getElementById("orders-avatar").textContent = safeName.substring(0, 2).toUpperCase();
+
+            const tbody = document.getElementById("orders-tbody");
+            const modal = document.getElementById("invoice-preview-modal");
+            document.getElementById("close-invoice-btn").addEventListener("click", () => { modal.style.display = "none"; });
+            document.getElementById("print-invoice-btn").addEventListener("click", () => window.print());
+            modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+
+            async function openInvoice(paymentId) {
+                try {
+                    const res = await apiRequest(`/api/payments/${encodeURIComponent(paymentId)}/invoice`);
+                    const inv = res.data;
+                    document.getElementById("inv-number").textContent = inv.invoiceNumber;
+                    document.getElementById("inv-date").textContent = new Date(inv.issueDate).toLocaleDateString();
+                    document.getElementById("inv-student").textContent = inv.studentName;
+                    document.getElementById("inv-email").textContent = inv.studentEmail;
+                    document.getElementById("inv-course").textContent = inv.courseTitle;
+                    document.getElementById("inv-base").textContent = `₹${Number(inv.basePrice || 0).toLocaleString("en-IN")}`;
+                    document.getElementById("inv-tax").textContent = `₹${Number(inv.tax || 0).toLocaleString("en-IN")}`;
+                    document.getElementById("inv-discount").textContent = `-₹${Number(inv.discount || 0).toLocaleString("en-IN")}`;
+                    document.getElementById("inv-total").textContent = `₹${Number(inv.total || 0).toLocaleString("en-IN")}`;
+                    document.getElementById("inv-pay-id").textContent = inv.paymentId;
+                    document.getElementById("inv-status").textContent = String(inv.status || "success").toUpperCase();
+                    modal.style.display = "flex";
+                } catch (err) {
+                    showToast("Could not load invoice: " + err.message, { type: "error" });
+                }
+            }
+
+            try {
+                const res = await apiRequest("/api/payments/my");
+                const items = res.data || [];
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">No course purchases recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = "";
+                items.forEach((p) => {
+                    const tr = document.createElement("tr");
+                    const rawDate = p.timestamp || p.createdAt;
+                    const dateVal = rawDate?._seconds
+                        ? new Date(rawDate._seconds * 1000).toLocaleDateString()
+                        : (rawDate ? new Date(rawDate).toLocaleDateString() : "--");
+                    const isRefunded = p.status === "refunded";
+                    const isPaidOk = p.status === "success" || p.status === "captured" || p.status === "paid";
+                    const pillCls = isRefunded ? "stx-pill-warn" : (isPaidOk ? "stx-pill-success" : "stx-pill-danger");
+                    const refId = p.paymentId || p.id;
+                    tr.innerHTML = `
+                        <td data-label="Order ID" class="tnum"><strong>${escapeHtml(refId)}</strong><div class="invoice-muted">${escapeHtml(p.orderId || "")}</div></td>
+                        <td data-label="Course"><strong>${escapeHtml(p.courseTitle || p.courseId)}</strong></td>
+                        <td data-label="Base + GST" class="tnum">₹${Number(p.basePrice ?? p.amount ?? 0).toLocaleString("en-IN")} + ₹${Number(p.tax ?? 0).toLocaleString("en-IN")} GST</td>
+                        <td data-label="Total Paid" class="tnum"><strong>₹${Number(p.amount || 0).toLocaleString("en-IN")}</strong></td>
+                        <td data-label="Date" class="tnum">${escapeHtml(dateVal)}</td>
+                        <td data-label="Status"><span class="${pillCls}">${escapeHtml(p.status || "success")}</span></td>
+                        <td data-label="Receipt"><button type="button" class="btn-secondary btn-sm view-inv-btn">Invoice</button></td>
+                    `;
+                    tr.querySelector(".view-inv-btn").addEventListener("click", () => openInvoice(refId));
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" class="table-empty-cell">${escapeHtml(err.message)}</td></tr>`;
+            }
+        });
+    </script>
+</body>
+</html>

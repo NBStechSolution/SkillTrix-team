@@ -1,0 +1,30 @@
+name: SkillTrix CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        working-directory: edtech-platform/backend
+        run: npm install --no-audit --no-fund
+
+      - name: Syntax check all JavaScript files
+        run: find edtech-platform -name "*.js" -not -path "*/node_modules/*" -exec node --check {} +
+
+      - name: Run automated backend & UI regression test suite
+        working-directory: edtech-platform
+        run: node --test backend/tests/*.test.js

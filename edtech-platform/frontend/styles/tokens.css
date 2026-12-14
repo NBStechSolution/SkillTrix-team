@@ -1,0 +1,49 @@
+/* Backward-Compatible Legacy Token Bridge mapped directly onto Concept A AA-verified variables */
+:root,
+html.dark-mode,
+body.dark-mode {
+    --primary-color: var(--stx-primary);
+    --primary-hover: var(--stx-primary-hover);
+    --primary-ink: var(--stx-primary-ink);
+    --primary-soft: var(--stx-primary-soft);
+    --accent-cyan: var(--stx-accent);
+    --brand-gradient: var(--stx-brand-gradient);
+
+    --bg-color: var(--stx-bg);
+    --bg-subtle: var(--stx-surface-elevated);
+    --card-bg: var(--stx-surface);
+    --surface-elevated: var(--stx-surface-elevated);
+
+    --text-color: var(--stx-heading);
+    --text-body: var(--stx-body);
+    --text-muted: var(--stx-muted);
+    --border-color: var(--stx-border);
+    --border-strong: var(--stx-border-strong);
+
+    --navbar-bg: var(--stx-navbar-bg);
+    --footer-bg: var(--stx-footer-bg);
+    --footer-text: var(--stx-footer-text);
+
+    --success: var(--stx-success-ink);
+    --success-solid: var(--stx-success);
+    --success-soft: var(--stx-success-soft);
+    --warning: var(--stx-warning-ink);
+    --warning-solid: var(--stx-warning);
+    --warning-soft: var(--stx-warning-soft);
+    --danger: var(--stx-danger-ink);
+    --danger-solid: var(--stx-danger);
+    --danger-soft: var(--stx-danger-soft);
+
+    --shadow-xs: var(--stx-shadow-xs);
+    --shadow-sm: var(--stx-shadow-sm);
+    --shadow-md: var(--stx-shadow-md);
+    --shadow-lg: var(--stx-shadow-lg);
+    --shadow-glow: var(--stx-shadow-glow);
+
+    --radius-sm: var(--stx-radius-sm);
+    --radius-md: var(--stx-radius-md);
+    --radius-lg: var(--stx-radius-lg);
+    --radius-xl: var(--stx-radius-xl);
+
+    --focus-ring: var(--stx-focus-ring);
+}

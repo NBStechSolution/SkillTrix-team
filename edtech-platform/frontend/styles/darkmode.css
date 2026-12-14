@@ -1,0 +1,58 @@
+/* Dark mode overrides for shared UI clarity & WCAG AA contrast */
+
+.dark-mode .logo img {
+    filter: brightness(1.08);
+    mix-blend-mode: normal !important;
+}
+
+.dark-mode .nav-links a,
+.dark-mode .login-btn {
+    color: var(--stx-body);
+}
+
+.dark-mode .nav-links a:hover,
+.dark-mode .nav-links a.nav-link-active,
+.dark-mode .login-btn:hover {
+    color: var(--stx-primary-ink) !important;
+}
+
+.dark-mode table th {
+    background-color: var(--stx-surface-elevated);
+    color: var(--stx-body);
+}
+
+.dark-mode input,
+.dark-mode select,
+.dark-mode textarea {
+    color: var(--stx-heading);
+    border-color: var(--stx-border-strong);
+}
+
+.dark-mode input::placeholder,
+.dark-mode textarea::placeholder {
+    color: var(--stx-muted);
+    opacity: 0.88;
+}
+
+.dark-mode .student-id,
+.dark-mode .forgot-pass,
+.dark-mode .auth-footer a,
+.dark-mode .auth-inline-link,
+.dark-mode .view-all,
+.dark-mode .notif-mark-btn,
+.dark-mode .chat-user,
+.dark-mode .profile-refcode-val {
+    color: var(--stx-primary-ink) !important;
+}
+
+.dark-mode .pomodoro-timer {
+    color: var(--stx-accent-ink);
+}
+
+.dark-mode .stat-item p {
+    color: var(--stx-body);
+}
+
+.dark-mode .admin-content a:not(.btn-primary):not(.btn-secondary):not(.admin-link) {
+    color: var(--stx-primary-ink);
+}

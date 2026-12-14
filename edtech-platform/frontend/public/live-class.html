@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SkillTrix interactive live classroom with synchronized whiteboard and real-time cohort chat.">
+    <title>Live Class - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="dashboard.html" class="login-btn">Leave Session</a>
+        </div>
+    </nav>
+
+    <div class="live-layout tab-board" id="live-layout-root">
+        <div class="mobile-panel-tabs" role="tablist">
+            <button type="button" id="tab-btn-board" class="mobile-tab-btn active" role="tab" aria-selected="true">Whiteboard</button>
+            <button type="button" id="tab-btn-chat" class="mobile-tab-btn" role="tab" aria-selected="false">Live Chat</button>
+        </div>
+
+        <div class="video-content">
+            <div class="stream-container">
+                <div class="live-badge"><div class="pulsing-dot"></div> LIVE</div>
+                <div class="conn-badge tnum" id="socket-status-badge">Connecting...</div>
+                <canvas id="whiteboard" class="live-canvas"></canvas>
+            </div>
+
+            <div class="whiteboard-tools" role="toolbar" aria-label="Whiteboard ink colors and brush size">
+                <div class="live-tool-group">
+                    <span class="tools-label">Ink:</span>
+                    <button type="button" id="color-black" class="ink-swatch ink-black active" aria-label="Black ink" aria-pressed="true"></button>
+                    <button type="button" id="color-red" class="ink-swatch ink-red" aria-label="Red ink" aria-pressed="false"></button>
+                    <button type="button" id="color-blue" class="ink-swatch ink-blue" aria-label="Blue ink" aria-pressed="false"></button>
+                    <button type="button" id="color-green" class="ink-swatch ink-green" aria-label="Green ink" aria-pressed="false"></button>
+                </div>
+                <span class="tools-divider" aria-hidden="true"></span>
+                <div class="live-tool-group">
+                    <span class="tools-label">Width:</span>
+                    <button type="button" id="brush-size-thin" class="tool-chip-btn" data-brush-width="2" aria-label="Thin stroke" aria-pressed="false"><span class="size-dot size-dot-thin"></span></button>
+                    <button type="button" id="brush-size-medium" class="tool-chip-btn active" data-brush-width="4" aria-label="Medium stroke" aria-pressed="true"><span class="size-dot size-dot-medium"></span></button>
+                    <button type="button" id="brush-size-thick" class="tool-chip-btn" data-brush-width="8" aria-label="Thick stroke" aria-pressed="false"><span class="size-dot size-dot-thick"></span></button>
+                </div>
+                <span class="tools-divider" aria-hidden="true"></span>
+                <button type="button" id="tool-eraser" class="tool-chip-btn" aria-label="Eraser tool" aria-pressed="false">Eraser</button>
+                <div class="tools-spacer"></div>
+                <button type="button" id="btn-clear" class="btn-secondary btn-sm live-clear-btn">Clear Board</button>
+            </div>
+
+            <div class="live-meta-block">
+                <h1 class="live-session-title" id="live-title">Live Whiteboard Session</h1>
+                <p class="live-session-sub tnum" id="live-details">Room: general | Active Viewers: 1</p>
+            </div>
+        </div>
+
+        <aside class="chat-sidebar">
+            <div class="chat-header">
+                <span>Live Chat</span>
+                <span id="chat-sync-note" class="chat-sync-note"></span>
+            </div>
+            <div class="chat-messages" id="chat-messages-container">
+                <div class="chat-msg"><span class="chat-user">System:</span> Welcome to the live session!</div>
+            </div>
+            <div class="chat-input">
+                <button type="button" id="btn-create-poll" class="btn-primary btn-sm btn-block live-launch-poll-btn">Launch Live Poll</button>
+                <div class="chat-input-row">
+                    <input type="text" id="chat-input-field" placeholder="Type a message..." maxlength="500">
+                    <button type="button" id="chat-send-btn">Send</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- Poll Creation Modal -->
+    <div id="modal-create-poll" class="poll-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="poll-modal-heading">
+        <div class="poll-modal-card">
+            <h2 id="poll-modal-heading" class="poll-modal-title">Create Live Poll</h2>
+            <input type="text" id="poll-q" class="poll-input" placeholder="Enter your question">
+            <div class="poll-field-label">Options</div>
+            <input type="text" id="poll-opt1" class="poll-input" placeholder="Option A">
+            <input type="text" id="poll-opt2" class="poll-input poll-input-last" placeholder="Option B">
+            <div class="poll-actions-row">
+                <button type="button" id="btn-submit-poll" class="btn-primary">Launch Poll</button>
+                <button type="button" id="btn-cancel-poll" class="btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Poll Display -->
+    <div id="active-poll-container" class="active-poll-box">
+        <div class="live-poll-top">
+            <div class="live-poll-badge">LIVE POLL</div>
+            <button type="button" id="btn-close-poll" aria-label="Close poll" class="live-poll-close">&times;</button>
+        </div>
+        <h3 id="poll-display-q" class="live-poll-question"></h3>
+        <div id="poll-options-container" class="live-poll-options"></div>
+    </div>
+
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { collection, onSnapshot, query, where, orderBy } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+        import { db } from "../scripts/config.js";
+        import { escapeHtml, requireAuth } from "../scripts/api.js";
+        import { getAuthenticatedSocket } from "../scripts/presence.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const currentUser = await requireAuth();
+            if (!currentUser) return;
+
+            const params = new URLSearchParams(window.location.search);
+            const roomId = params.get("courseId") || "general";
+            const isInstructor = currentUser.role === "admin" || currentUser.role === "superadmin";
+
+            document.getElementById("live-details").textContent = `Room: ${roomId} | Active Viewers: 1`;
+
+            // Mobile tabs
+            const layoutRoot = document.getElementById("live-layout-root");
+            const tabBoardBtn = document.getElementById("tab-btn-board");
+            const tabChatBtn = document.getElementById("tab-btn-chat");
+
+            function switchMobileTab(tab) {
+                if (tab === "chat") {
+                    layoutRoot.classList.remove("tab-board");
+                    layoutRoot.classList.add("tab-chat");
+                    tabChatBtn.classList.add("active");
+                    tabBoardBtn.classList.remove("active");
+                } else {
+                    layoutRoot.classList.remove("tab-chat");
+                    layoutRoot.classList.add("tab-board");
+                    tabBoardBtn.classList.add("active");
+                    tabChatBtn.classList.remove("active");
+                    requestAnimationFrame(resizeCanvas);
+                }
+            }
+            tabBoardBtn.addEventListener("click", () => switchMobileTab("board"));
+            tabChatBtn.addEventListener("click", () => switchMobileTab("chat"));
+
+            const statusBadge = document.getElementById("socket-status-badge");
+            const chatNoteEl = document.getElementById("chat-sync-note");
+            function setConnStatus(text, bg) {
+                if (!statusBadge) return;
+                statusBadge.textContent = text;
+                if (bg) statusBadge.style.background = bg;
+            }
+
+            if (isInstructor) {
+                document.getElementById("btn-create-poll").style.display = "block";
+                document.getElementById("btn-clear").style.display = "block";
+            }
+
+            const socket = await getAuthenticatedSocket();
+            if (!socket) {
+                setConnStatus("Offline", "rgba(225,29,72,0.85)");
+            } else {
+                const updateConnectedUI = () => {
+                    setConnStatus("Connected", "rgba(16,185,129,0.85)");
+                    socket.emit("join_class", { roomId });
+                };
+                if (socket.connected) updateConnectedUI();
+                socket.off("connect", updateConnectedUI);
+                socket.on("connect", updateConnectedUI);
+
+                const onDisconnect = () => setConnStatus("Disconnected", "rgba(225,29,72,0.85)");
+                const onConnectErr = () => setConnStatus("Connection Error", "rgba(225,29,72,0.85)");
+                const onReconnecting = () => setConnStatus("Reconnecting...", "rgba(245,158,11,0.9)");
+
+                socket.off("disconnect", onDisconnect);
+                socket.on("disconnect", onDisconnect);
+                socket.off("connect_error", onConnectErr);
+                socket.on("connect_error", onConnectErr);
+                socket.io?.off?.("reconnect_attempt", onReconnecting);
+                socket.io?.on?.("reconnect_attempt", onReconnecting);
+            }
+
+            const chatContainer = document.getElementById("chat-messages-container");
+            const chatInput = document.getElementById("chat-input-field");
+            const sendBtn = document.getElementById("chat-send-btn");
+
+            function appendChatMsg(msg) {
+                const div = document.createElement("div");
+                div.className = "chat-msg";
+                div.innerHTML = `<span class="chat-user" style="color: ${escapeHtml(msg.color || "var(--primary-ink)")}">${escapeHtml(msg.senderName)}:</span> ${escapeHtml(msg.text)}`;
+                chatContainer.appendChild(div);
+                chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            function sendMessage() {
+                const text = chatInput.value.trim();
+                if (!text) return;
+                if (!socket || !socket.connected) {
+                    if (chatNoteEl) chatNoteEl.textContent = "Reconnecting...";
+                    return;
+                }
+                chatInput.value = "";
+                socket.emit("live_chat_message", { roomId, text });
+            }
+
+            sendBtn.addEventListener("click", sendMessage);
+            chatInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMessage(); });
+
+            let firestoreUnsub = null;
+            let firestoreChatActive = false;
+
+            if (db) {
+                try {
+                    const q = query(collection(db, "live_chat"), where("roomId", "==", roomId), orderBy("timestamp", "asc"));
+                    firestoreUnsub = onSnapshot(q, (snapshot) => {
+                        firestoreChatActive = true;
+                        if (chatNoteEl) chatNoteEl.textContent = "Synced";
+                        chatContainer.innerHTML = '<div class="chat-msg"><span class="chat-user">System:</span> Welcome to the live session! Real-time syncing active.</div>';
+                        snapshot.forEach((docSnap) => appendChatMsg(docSnap.data()));
+                    }, () => {
+                        firestoreChatActive = false;
+                        if (chatNoteEl) chatNoteEl.textContent = "Live Socket Mode";
+                    });
+                } catch (_) {
+                    if (chatNoteEl) chatNoteEl.textContent = "Live Socket Mode";
+                }
+            }
+
+            // Whiteboard with Pointer Events, HiDPI scaling, and resize stroke preservation
+            const canvas = document.getElementById("whiteboard");
+            const ctx = canvas.getContext("2d");
+            let strokeHistory = [];
+            let logicalWidth = 0;
+            let logicalHeight = 0;
+
+            function renderStrokeOnCanvas(stroke) {
+                if (!logicalWidth || !logicalHeight) return;
+                ctx.beginPath();
+                ctx.moveTo(stroke.x0 * logicalWidth, stroke.y0 * logicalHeight);
+                ctx.lineTo(stroke.x1 * logicalWidth, stroke.y1 * logicalHeight);
+                ctx.strokeStyle = stroke.erase ? "#FFFFFF" : (stroke.color || "#000000");
+                ctx.lineWidth = Math.max(1, Math.min(28, Number(stroke.width || 3)));
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.stroke();
+                ctx.closePath();
+            }
+
+            function resizeCanvas() {
+                const rect = canvas.parentElement.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const dpr = Math.max(1, window.devicePixelRatio || 1);
+                logicalWidth = rect.width;
+                logicalHeight = rect.height;
+                canvas.width = Math.round(rect.width * dpr);
+                canvas.height = Math.round(rect.height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+                strokeHistory.forEach(renderStrokeOnCanvas);
+            }
+
+            const onOrientationChange = () => setTimeout(resizeCanvas, 150);
+            window.addEventListener("resize", resizeCanvas);
+            window.addEventListener("orientationchange", onOrientationChange);
+            requestAnimationFrame(resizeCanvas);
+
+            let activePointerId = null;
+            const currentStyle = { color: "#000000", width: 4, erase: false, x: 0, y: 0 };
+
+            function getPointerPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: Math.max(0, Math.min(rect.width, e.clientX - rect.left)),
+                    y: Math.max(0, Math.min(rect.height, e.clientY - rect.top)),
+                };
+            }
+
+            function emitAndRecordStroke(x0, y0, x1, y1, style, emit) {
+                if (!logicalWidth || !logicalHeight) return;
+                const activeWidth = style.erase ? Math.max(14, style.width * 3) : style.width;
+                const stroke = {
+                    x0: x0 / logicalWidth,
+                    y0: y0 / logicalHeight,
+                    x1: x1 / logicalWidth,
+                    y1: y1 / logicalHeight,
+                    color: style.erase ? "#FFFFFF" : style.color,
+                    width: activeWidth,
+                    erase: Boolean(style.erase),
+                };
+                strokeHistory.push(stroke);
+                if (strokeHistory.length > 2000) strokeHistory.shift();
+                renderStrokeOnCanvas(stroke);
+
+                if (emit && socket && socket.connected) {
+                    socket.emit("draw_line", { roomId, ...stroke });
+                }
+            }
+
+            canvas.addEventListener("pointerdown", (e) => {
+                if (activePointerId !== null) return;
+                activePointerId = e.pointerId;
+                canvas.setPointerCapture?.(e.pointerId);
+                const p = getPointerPos(e);
+                currentStyle.x = p.x;
+                currentStyle.y = p.y;
+            });
+
+            canvas.addEventListener("pointermove", (e) => {
+                if (activePointerId !== e.pointerId) return;
+                const p = getPointerPos(e);
+                emitAndRecordStroke(currentStyle.x, currentStyle.y, p.x, p.y, currentStyle, true);
+                currentStyle.x = p.x;
+                currentStyle.y = p.y;
+            });
+
+            function endStroke(e) {
+                if (activePointerId !== e.pointerId) return;
+                const p = getPointerPos(e);
+                emitAndRecordStroke(currentStyle.x, currentStyle.y, p.x, p.y, currentStyle, true);
+                activePointerId = null;
+            }
+
+            canvas.addEventListener("pointerup", endStroke);
+            canvas.addEventListener("pointercancel", () => { activePointerId = null; });
+            canvas.addEventListener("lostpointercapture", () => { activePointerId = null; });
+
+            const swatches = [
+                { id: "color-black", color: "#000000" },
+                { id: "color-red", color: "#E11D48" },
+                { id: "color-blue", color: "#2563EB" },
+                { id: "color-green", color: "#16A34A" },
+            ];
+            const eraserBtn = document.getElementById("tool-eraser");
+
+            swatches.forEach(({ id, color }) => {
+                const btn = document.getElementById(id);
+                if (!btn) return;
+                btn.addEventListener("click", () => {
+                    currentStyle.erase = false;
+                    currentStyle.color = color;
+                    eraserBtn?.classList.remove("active");
+                    eraserBtn?.setAttribute("aria-pressed", "false");
+                    swatches.forEach((s) => {
+                        const el = document.getElementById(s.id);
+                        if (!el) return;
+                        el.classList.toggle("active", s.id === id);
+                        el.setAttribute("aria-pressed", String(s.id === id));
+                    });
+                });
+            });
+
+            if (eraserBtn) {
+                eraserBtn.addEventListener("click", () => {
+                    currentStyle.erase = true;
+                    eraserBtn.classList.add("active");
+                    eraserBtn.setAttribute("aria-pressed", "true");
+                    swatches.forEach((s) => {
+                        const el = document.getElementById(s.id);
+                        if (!el) return;
+                        el.classList.remove("active");
+                        el.setAttribute("aria-pressed", "false");
+                    });
+                });
+            }
+
+            const widthBtns = document.querySelectorAll("[data-brush-width]");
+            widthBtns.forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    currentStyle.width = Number(btn.getAttribute("data-brush-width") || 4);
+                    widthBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.classList.toggle("active", active);
+                        b.setAttribute("aria-pressed", String(active));
+                    });
+                });
+            });
+            document.getElementById("btn-clear").addEventListener("click", () => {
+                strokeHistory = [];
+                ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+                if (socket && socket.connected) socket.emit("clear_board", { roomId });
+            });
+
+            // Poll controls
+            const modalCreatePoll = document.getElementById("modal-create-poll");
+            document.getElementById("btn-create-poll").addEventListener("click", () => modalCreatePoll.style.display = "flex");
+            document.getElementById("btn-cancel-poll").addEventListener("click", () => modalCreatePoll.style.display = "none");
+            document.getElementById("btn-submit-poll").addEventListener("click", () => {
+                const qEl = document.getElementById("poll-q");
+                const o1El = document.getElementById("poll-opt1");
+                const o2El = document.getElementById("poll-opt2");
+                const q = qEl.value.trim();
+                const a = o1El.value.trim();
+                const b = o2El.value.trim();
+                if (!q || !a || !b) return;
+                socket?.emit("launch_poll", {
+                    roomId,
+                    id: Date.now().toString(),
+                    q,
+                    options: [{ text: a, votes: 0 }, { text: b, votes: 0 }],
+                });
+                qEl.value = "";
+                o1El.value = "";
+                o2El.value = "";
+                modalCreatePoll.style.display = "none";
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape" && modalCreatePoll.style.display === "flex") {
+                    modalCreatePoll.style.display = "none";
+                }
+            });
+            document.getElementById("btn-close-poll").addEventListener("click", () => {
+                document.getElementById("active-poll-container").style.display = "none";
+                if (isInstructor) socket?.emit("close_poll", { roomId });
+            });
+
+            let currentPollId = null;
+            let hasVoted = false;
+
+            function showPoll(pollData) {
+                const containerBox = document.getElementById("active-poll-container");
+                if (!pollData) { containerBox.style.display = "none"; return; }
+                if (pollData.id !== currentPollId) { currentPollId = pollData.id; hasVoted = false; }
+
+                containerBox.style.display = "block";
+                document.getElementById("poll-display-q").textContent = pollData.q;
+                const optsContainer = document.getElementById("poll-options-container");
+                optsContainer.innerHTML = "";
+                const totalVotes = pollData.options.reduce((sum, o) => sum + o.votes, 0);
+
+                pollData.options.forEach((opt, idx) => {
+                    const pct = totalVotes === 0 ? 0 : Math.round((opt.votes / totalVotes) * 100);
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.style.cssText = "position:relative; padding:0.75rem 1rem; text-align:left; border:1px solid var(--border-color); background:var(--bg-color); border-radius:0.5rem; cursor:pointer; color:var(--text-color); overflow:hidden; font-weight:500;";
+                    if (hasVoted || isInstructor) {
+                        btn.innerHTML = `<div style="position:absolute; inset:0 auto 0 0; width:${pct}%; background:rgba(37,99,235,0.2); z-index:1;"></div><span style="position:relative; z-index:2; display:flex; justify-content:space-between;"><span>${escapeHtml(opt.text)}</span><strong>${pct}%</strong></span>`;
+                        btn.disabled = true;
+                    } else {
+                        btn.textContent = opt.text;
+                        btn.onclick = () => {
+                            hasVoted = true;
+                            socket?.emit("vote_poll", { roomId, optionIndex: idx });
+                        };
+                    }
+                    optsContainer.appendChild(btn);
+                });
+            }
+
+            if (socket) {
+                const onLiveChat = (msg) => {
+                    if (!firestoreChatActive) appendChatMsg(msg);
+                };
+                const onRoomViewers = (data) => {
+                    if (data.roomId === roomId) {
+                        document.getElementById("live-details").textContent = `Room: ${roomId} | Active Viewers: ${data.count}`;
+                    }
+                };
+                const onBoardHistory = (strokes) => {
+                    strokeHistory = Array.isArray(strokes) ? [...strokes] : [];
+                    resizeCanvas();
+                };
+                const onDrawLine = (s) => {
+                    if (!s) return;
+                    strokeHistory.push(s);
+                    if (strokeHistory.length > 2000) strokeHistory.shift();
+                    renderStrokeOnCanvas(s);
+                };
+                const onClearBoard = () => {
+                    strokeHistory = [];
+                    ctx.clearRect(0, 0, logicalWidth, logicalHeight);
+                };
+                const onAccessDenied = (payload) => {
+                    setConnStatus("Restricted", "rgba(225,29,72,0.85)");
+                    if (chatNoteEl) chatNoteEl.textContent = "Enrollment Required";
+                    appendChatMsg({ senderName: "System", color: "var(--stx-danger-ink)", text: payload?.error || "Access restricted to enrolled students." });
+                };
+
+                socket.off("class_access_denied", onAccessDenied);
+                socket.on("class_access_denied", onAccessDenied);
+                socket.off("live_chat_message", onLiveChat);
+                socket.on("live_chat_message", onLiveChat);
+                socket.off("room_viewers", onRoomViewers);
+                socket.on("room_viewers", onRoomViewers);
+                socket.off("whiteboard_history", onBoardHistory);
+                socket.on("whiteboard_history", onBoardHistory);
+                socket.off("draw_line", onDrawLine);
+                socket.on("draw_line", onDrawLine);
+                socket.off("clear_board", onClearBoard);
+                socket.on("clear_board", onClearBoard);
+                socket.off("poll_sync", showPoll);
+                socket.on("poll_sync", showPoll);
+            }
+
+            window.addEventListener("pagehide", () => {
+                if (typeof firestoreUnsub === "function") firestoreUnsub();
+                window.removeEventListener("resize", resizeCanvas);
+                window.removeEventListener("orientationchange", onOrientationChange);
+                if (socket) {
+                    socket.off("class_access_denied");
+                    socket.off("live_chat_message");
+                    socket.off("room_viewers");
+                    socket.off("whiteboard_history");
+                    socket.off("draw_line");
+                    socket.off("clear_board");
+                    socket.off("poll_sync");
+                }
+            });
+        });
+    </script>
+</body>
+</html>

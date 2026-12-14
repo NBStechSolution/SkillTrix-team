@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage SkillTrix published and draft courses, curriculum status, and enrollments.">
+    <title>Manage Courses - SkillTrix Admin</title>
+    <link rel="icon" type="image/svg+xml" href="../frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../frontend/styles/main.css">
+    <link rel="stylesheet" href="../frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="admin-styles.css">
+</head>
+<body class="light-mode">
+    <div class="admin-mobile-bar">
+        <div class="admin-logo-badge">
+            <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" width="110" height="28">
+            <span class="brand-sub">Admin</span>
+        </div>
+        <button type="button" id="admin-menu-toggle" class="admin-menu-toggle" aria-expanded="false" aria-controls="admin-sidebar-nav">Menu</button>
+    </div>
+    <div class="admin-drawer-backdrop" aria-hidden="true"></div>
+    <div class="admin-layout">
+        <aside class="admin-sidebar" id="admin-sidebar-nav">
+            <div class="admin-sidebar-top">
+                <div class="admin-logo-badge">
+                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo">
+                    <span class="brand-sub">Admin</span>
+                </div>
+                <button type="button" id="admin-drawer-close" class="admin-sidebar-close" aria-label="Close navigation menu">&times;</button>
+            </div>
+            <nav class="admin-nav">
+                <a href="admin-dashboard.html" class="admin-link">Dashboard</a>
+                <a href="manage-courses.html" class="admin-link active">Courses</a>
+                <a href="assignments.html" class="admin-link">Assignments</a>
+                <a href="students.html" class="admin-link">Students</a>
+                <a href="certificates.html" class="admin-link">Certificates</a>
+                <a href="payments.html" class="admin-link">Payments</a>
+                <a href="reviews.html" class="admin-link">Reviews</a>
+                <a href="support.html" class="admin-link">Support &amp; Leads</a>
+                <a href="../frontend/public/live-class.html" class="admin-link">Host Live Class</a>
+                <a href="#" data-admin-logout class="admin-link admin-logout-link">Log Out</a>
+            </nav>
+        </aside>
+
+        <main class="admin-content">
+            <div class="admin-header">
+                <h1>Manage Courses</h1>
+                <div class="admin-header-actions">
+                    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+                    <a href="add-course.html" class="btn-primary btn-sm">+ Create New Course</a>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Course Title</th>
+                        <th>Category</th>
+                        <th>Curriculum</th>
+                        <th>Price</th>
+                        <th>Enrolled</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-courses-tbody">
+                    <tr><td colspan="7" class="table-empty-cell">Loading courses...</td></tr>
+                </tbody>
+            </table>
+            </div>
+        </main>
+    </div>
+    <script src="../frontend/scripts/darkmode.js"></script>
+    <script type="module">
+        import { requireAdminSession, apiRequest, escapeHtml, showToast, showConfirmModal } from "./admin-js/admin-auth.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const adminUser = await requireAdminSession();
+            if (!adminUser) return;
+
+            const tbody = document.getElementById("admin-courses-tbody");
+
+            async function loadCourses() {
+                tbody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">Loading courses...</td></tr>';
+                try {
+                    const res = await apiRequest("/api/courses?includeDrafts=true");
+                    const courses = res.data || [];
+                    if (courses.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="table-empty-cell">No courses created yet.</td></tr>';
+                        return;
+                    }
+
+                    const titleCounts = new Map();
+                    courses.forEach((c) => {
+                        const key = String(c.title || "").trim().toLowerCase();
+                        if (key) titleCounts.set(key, (titleCounts.get(key) || 0) + 1);
+                    });
+
+                    tbody.innerHTML = "";
+                    courses.forEach((course) => {
+                        const tr = document.createElement("tr");
+                        const isDraft = course.status === "Draft";
+                        const lessonCount = (course.modules || []).reduce((sum, m) => sum + (Array.isArray(m?.lessons) ? m.lessons.length : 0), 0);
+                        const hasDuplicateTitle = (titleCounts.get(String(course.title || "").trim().toLowerCase()) || 0) > 1;
+                        const currPill = lessonCount > 0
+                            ? `<span class="stx-pill-brand tnum">${lessonCount} lesson${lessonCount === 1 ? "" : "s"}</span>`
+                            : '<span class="stx-pill-warn">Curriculum Pending</span>';
+
+                        tr.innerHTML = `
+                            <td>
+                                <strong>${escapeHtml(course.title)}</strong>
+                                ${hasDuplicateTitle ? '<div style="margin-top:0.25rem;"><span class="stx-pill-neutral">Duplicate Title</span></div>' : ""}
+                            </td>
+                            <td>${escapeHtml(course.category)}</td>
+                            <td>${currPill}</td>
+                            <td class="tnum">₹${Number(course.price || 0).toLocaleString("en-IN")}</td>
+                            <td class="tnum">${Number(course.enrolled || 0)}</td>
+                            <td><span class="${isDraft ? "stx-pill-warn" : "stx-pill-success"}">${escapeHtml(course.status || "Published")}</span></td>
+                            <td class="action-btns"></td>
+                        `;
+
+                        const actionsTd = tr.lastElementChild;
+                        const editBtn = document.createElement("button");
+                        editBtn.className = "btn-edit";
+                        editBtn.textContent = "Edit";
+                        editBtn.addEventListener("click", () => {
+                            window.location.href = `add-course.html?edit=${encodeURIComponent(course.id)}`;
+                        });
+
+                        const delBtn = document.createElement("button");
+                        delBtn.className = "btn-delete";
+                        delBtn.textContent = "Del";
+                        delBtn.addEventListener("click", async () => {
+                            const ok = await showConfirmModal({
+                                title: "Delete Course",
+                                message: `Delete course "${course.title}"? This action removes it from the catalog.`,
+                                confirmText: "Delete",
+                                danger: true,
+                            });
+                            if (!ok) return;
+                            try {
+                                await apiRequest(`/api/courses/${encodeURIComponent(course.id)}`, { method: "DELETE" });
+                                showToast("Course deleted.", { type: "success" });
+                                loadCourses();
+                            } catch (err) {
+                                showToast("Failed to delete course: " + err.message, { type: "error" });
+                            }
+                        });
+
+                        actionsTd.appendChild(editBtn);
+                        actionsTd.appendChild(delBtn);
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+
+            loadCourses();
+        });
+    </script>
+</body>
+</html>

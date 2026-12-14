@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Create module assignments and grade student submissions in SkillTrix Admin.">
+    <title>Assignments &amp; Grading - SkillTrix Admin</title>
+    <link rel="icon" type="image/svg+xml" href="../frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../frontend/styles/main.css">
+    <link rel="stylesheet" href="../frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="admin-styles.css">
+</head>
+<body class="light-mode">
+    <div class="admin-mobile-bar">
+        <div class="admin-logo-badge">
+            <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" width="110" height="28">
+            <span class="brand-sub">Admin</span>
+        </div>
+        <button type="button" id="admin-menu-toggle" class="admin-menu-toggle" aria-expanded="false" aria-controls="admin-sidebar-nav">Menu</button>
+    </div>
+    <div class="admin-drawer-backdrop" aria-hidden="true"></div>
+    <div class="admin-layout">
+        <aside class="admin-sidebar" id="admin-sidebar-nav">
+            <div class="admin-sidebar-top">
+                <div class="admin-logo-badge">
+                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo">
+                    <span class="brand-sub">Admin</span>
+                </div>
+                <button type="button" id="admin-drawer-close" class="admin-sidebar-close" aria-label="Close navigation menu">&times;</button>
+            </div>
+            <nav class="admin-nav">
+                <a href="admin-dashboard.html" class="admin-link">Dashboard</a>
+                <a href="manage-courses.html" class="admin-link">Courses</a>
+                <a href="assignments.html" class="admin-link active">Assignments</a>
+                <a href="students.html" class="admin-link">Students</a>
+                <a href="certificates.html" class="admin-link">Certificates</a>
+                <a href="payments.html" class="admin-link">Payments</a>
+                <a href="reviews.html" class="admin-link">Reviews</a>
+                <a href="support.html" class="admin-link">Support &amp; Leads</a>
+                <a href="../frontend/public/live-class.html" class="admin-link">Host Live Class</a>
+                <a href="#" data-admin-logout class="admin-link admin-logout-link">Log Out</a>
+            </nav>
+        </aside>
+
+        <main class="admin-content">
+            <div class="admin-header">
+                <h1>Assignments &amp; Grading</h1>
+                <div class="admin-header-actions">
+                    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+                </div>
+            </div>
+
+            <div class="form-container" style="margin-bottom: 2.25rem;">
+                <h2 class="form-section-title">Create Course Assignment</h2>
+                <form id="create-assignment-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="assign-course">Course</label>
+                            <select id="assign-course" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label for="assign-max-score">Max Score</label>
+                            <input type="number" id="assign-max-score" min="1" max="1000" value="100" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="assign-title">Assignment Title</label>
+                            <input type="text" id="assign-title" placeholder="e.g. Build REST API Auth Module" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="assign-due">Due Date (Optional)</label>
+                            <input type="date" id="assign-due">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="assign-instructions">Instructions</label>
+                        <textarea id="assign-instructions" rows="3" placeholder="Describe deliverables and evaluation rubric..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary btn-sm">Publish Assignment</button>
+                </form>
+            </div>
+
+            <h2 class="admin-section-heading">Student Submissions Queue</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Assignment &amp; Course</th>
+                            <th>Deliverable</th>
+                            <th>Status</th>
+                            <th>Grade &amp; Feedback</th>
+                        </tr>
+                    </thead>
+                    <tbody id="submissions-tbody">
+                        <tr><td colspan="5" class="table-empty-cell">Loading submissions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="admin-section-heading">Published Assignments</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Course ID</th>
+                            <th>Due Date</th>
+                            <th>Max Score</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="assignments-tbody">
+                        <tr><td colspan="5" class="table-empty-cell">Loading assignments...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script src="../frontend/scripts/darkmode.js"></script>
+    <script type="module">
+        import { requireAdminSession, apiRequest, escapeHtml, showToast, showConfirmModal } from "./admin-js/admin-auth.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const adminUser = await requireAdminSession();
+            if (!adminUser) return;
+
+            const courseSelect = document.getElementById("assign-course");
+            const subsTbody = document.getElementById("submissions-tbody");
+            const assignsTbody = document.getElementById("assignments-tbody");
+            const courseNameMap = new Map();
+
+            async function loadCoursesDropdown() {
+                try {
+                    const res = await apiRequest("/api/courses?includeDrafts=true");
+                    const courses = res.data || [];
+                    courses.forEach((c) => courseNameMap.set(c.id, c.title));
+                    courseSelect.innerHTML = courses
+                        .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.title)}</option>`)
+                        .join("");
+                } catch (err) {
+                    showToast("Failed to load courses: " + err.message, { type: "error" });
+                }
+            }
+
+            async function loadAssignmentsAndSubmissions() {
+                try {
+                    const res = await apiRequest("/api/assignments/submissions");
+                    const subs = res.data || [];
+                    const assigns = res.assignments || [];
+
+                    if (subs.length === 0) {
+                        subsTbody.innerHTML = '<tr><td colspan="5" class="table-empty-cell">No student submissions yet.</td></tr>';
+                    } else {
+                        subsTbody.innerHTML = "";
+                        subs.forEach((s) => {
+                            const tr = document.createElement("tr");
+                            const isGraded = s.status === "graded";
+                            tr.innerHTML = `
+                                <td><strong>${escapeHtml(s.studentName || s.uid)}</strong></td>
+                                <td><strong>${escapeHtml(s.assignmentTitle)}</strong><div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(s.courseTitle)}</div></td>
+                                <td>
+                                    ${s.submissionUrl ? `<a href="${escapeHtml(s.submissionUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-ink); font-weight:600;">Open URL</a>` : ""}
+                                    ${s.notes ? `<div style="font-size:0.82rem; color:var(--text-muted); max-width:240px;">${escapeHtml(s.notes)}</div>` : ""}
+                                </td>
+                                <td><span class="${isGraded ? "stx-pill-success" : "stx-pill-warn"}">${isGraded ? `Graded (${s.score}/${s.maxScore})` : "Pending"}</span></td>
+                                <td>
+                                    <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
+                                        <input type="number" class="grade-score-in" min="0" max="${Number(s.maxScore || 100)}" value="${s.score ?? ""}" placeholder="0-${Number(s.maxScore || 100)}" style="width:76px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
+                                        <input type="text" class="grade-fb-in" value="${escapeHtml(s.feedback || "")}" placeholder="Feedback" style="width:140px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
+                                        <button type="button" class="btn-approve grade-save-btn">Save</button>
+                                    </div>
+                                </td>
+                            `;
+                            tr.querySelector(".grade-save-btn").addEventListener("click", async () => {
+                                const score = Number(tr.querySelector(".grade-score-in").value);
+                                const feedback = tr.querySelector(".grade-fb-in").value.trim();
+                                try {
+                                    await apiRequest(`/api/assignments/submissions/${encodeURIComponent(s.id)}/grade`, {
+                                        method: "PUT",
+                                        body: JSON.stringify({ score, feedback }),
+                                    });
+                                    showToast("Grade saved.", { type: "success" });
+                                    loadAssignmentsAndSubmissions();
+                                } catch (err) {
+                                    showToast("Grading failed: " + err.message, { type: "error" });
+                                }
+                            });
+                            subsTbody.appendChild(tr);
+                        });
+                    }
+
+                    if (assigns.length === 0) {
+                        assignsTbody.innerHTML = '<tr><td colspan="5" class="table-empty-cell">No assignments created yet.</td></tr>';
+                    } else {
+                        assignsTbody.innerHTML = "";
+                        assigns.forEach((a) => {
+                            const tr = document.createElement("tr");
+                            tr.innerHTML = `
+                                <td><strong>${escapeHtml(a.title)}</strong></td>
+                                <td><strong>${escapeHtml(courseNameMap.get(a.courseId) || a.courseId)}</strong></td>
+                                <td class="tnum">${escapeHtml(a.dueDate || "--")}</td>
+                                <td class="tnum">${Number(a.maxScore || 100)}</td>
+                                <td><button type="button" class="btn-delete">Delete</button></td>
+                            `;
+                            tr.querySelector(".btn-delete").addEventListener("click", async () => {
+                                const ok = await showConfirmModal({
+                                    title: "Delete Assignment",
+                                    message: `Delete assignment "${a.title}"?`,
+                                    confirmText: "Delete",
+                                    danger: true,
+                                });
+                                if (!ok) return;
+                                await apiRequest(`/api/assignments/${encodeURIComponent(a.id)}`, { method: "DELETE" });
+                                showToast("Assignment deleted.", { type: "success" });
+                                loadAssignmentsAndSubmissions();
+                            });
+                            assignsTbody.appendChild(tr);
+                        });
+                    }
+                } catch (err) {
+                    subsTbody.innerHTML = `<tr><td colspan="5" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+
+            document.getElementById("create-assignment-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                try {
+                    await apiRequest("/api/assignments", {
+                        method: "POST",
+                        body: JSON.stringify({
+                            courseId: courseSelect.value,
+                            title: document.getElementById("assign-title").value.trim(),
+                            maxScore: Number(document.getElementById("assign-max-score").value),
+                            dueDate: document.getElementById("assign-due").value || null,
+                            instructions: document.getElementById("assign-instructions").value.trim(),
+                        }),
+                    });
+                    e.target.reset();
+                    showToast("Assignment published!", { type: "success" });
+                    loadAssignmentsAndSubmissions();
+                } catch (err) {
+                    showToast("Could not create assignment: " + err.message, { type: "error" });
+                }
+            });
+
+            await loadCoursesDropdown();
+            await loadAssignmentsAndSubmissions();
+        });
+    </script>
+</body>
+</html>

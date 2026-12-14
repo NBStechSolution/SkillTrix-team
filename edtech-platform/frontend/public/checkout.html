@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SkillTrix enrollment checkout and order verification.">
+    <title>Secure Checkout - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="courses.html" class="login-btn">Catalog</a>
+        </div>
+    </nav>
+
+    <div class="checkout-layout">
+        <div class="checkout-form">
+            <span class="stx-pill-brand">Step 1 · Billing Details</span>
+            <h2 class="checkout-section-title">Student &amp; Billing Info</h2>
+            <p class="checkout-sub">Payments are processed securely via Razorpay (UPI, Cards, NetBanking) with server-verified signatures.</p>
+            <div id="checkout-status-banner" class="status-banner" role="alert"></div>
+            <form id="payment-form" novalidate>
+                <div class="form-group">
+                    <label for="billing-name">Full Name</label>
+                    <input type="text" id="billing-name" required autocomplete="name" placeholder="Enter Name">
+                </div>
+                <div class="form-group">
+                    <label for="billing-email">Email Address</label>
+                    <input type="email" id="billing-email" required autocomplete="email" placeholder="Enter Email">
+                </div>
+                <div class="form-group">
+                    <label for="billing-phone">Phone Number</label>
+                    <input type="tel" id="billing-phone" autocomplete="tel" placeholder="+91 9876543210">
+                </div>
+            </form>
+        </div>
+
+        <div class="order-summary">
+            <h2 class="summary-heading">Order Summary</h2>
+            <div class="summary-item">
+                <span id="course-title" class="summary-course-name">Loading course...</span>
+                <span id="course-price" class="tnum">₹0</span>
+            </div>
+            <div class="summary-item summary-item-borderless">
+                <span>Tax (18% GST)</span>
+                <span id="course-tax" class="tnum">₹0</span>
+            </div>
+            <div class="summary-item summary-discount-row" id="discount-row">
+                <span>Referral Discount</span>
+                <span id="course-discount" class="tnum">-₹100</span>
+            </div>
+            <div class="summary-item summary-total-row">
+                <span class="summary-total-label">Total</span>
+                <span class="total tnum" id="course-total">₹0</span>
+            </div>
+
+            <div class="checkout-promo-row">
+                <input type="text" id="apply-refcode" class="checkout-ref-input" placeholder="Enter Referral Code">
+                <button type="button" id="apply-ref-btn" class="btn-secondary btn-sm">Apply</button>
+            </div>
+            <div id="referral-feedback" class="checkout-ref-feedback" aria-live="polite"></div>
+
+            <button id="pay-now-btn" class="pay-btn" type="button">Pay Securely</button>
+            <div class="secure-badge">
+                <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Razorpay 256-Bit Encrypted Checkout</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { apiRequest, requireAuth } from "../scripts/api.js";
+        import { getPaymentGatewayConfig, validateReferralCode, createCourseOrder, verifyCoursePayment } from "../scripts/payments.js";
+        import { showConfirmModal } from "../components/modal.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const user = await requireAuth();
+            if (!user) return;
+
+            const statusBanner = document.getElementById("checkout-status-banner");
+            const refFeedback = document.getElementById("referral-feedback");
+            const payBtn = document.getElementById("pay-now-btn");
+            const refBtn = document.getElementById("apply-ref-btn");
+
+            function showBanner(type, text) {
+                statusBanner.className = `status-banner ${type}`;
+                statusBanner.textContent = text;
+            }
+
+            function resetPayBtn(label = "Pay Securely", disabled = false) {
+                payBtn.disabled = disabled;
+                payBtn.textContent = label;
+            }
+
+            document.getElementById("billing-name").value = user.name || "";
+            document.getElementById("billing-email").value = user.email || "";
+            document.getElementById("billing-phone").value = user.phone || "";
+
+            const params = new URLSearchParams(window.location.search);
+            const courseId = params.get("courseId") || localStorage.getItem("checkout_course_id");
+            if (!courseId) {
+                showBanner("error", "No course selected. Please choose a course from the catalog.");
+                resetPayBtn("No Course Selected", true);
+                return;
+            }
+
+            let basePrice = 0;
+            let courseTitle = "";
+            let validatedReferralCode = null;
+            let gatewayConfig = { razorpayConfigured: false, keyId: null, demoMode: false, available: false };
+            let inFlight = false;
+
+            try {
+                const [courseRes, cfg] = await Promise.all([
+                    apiRequest(`/api/courses/${encodeURIComponent(courseId)}`, { auth: false }),
+                    getPaymentGatewayConfig(),
+                ]);
+                const course = courseRes.data;
+                basePrice = Number(course.price || 0);
+                courseTitle = course.title;
+                gatewayConfig = cfg;
+
+                document.getElementById("course-title").textContent = courseTitle;
+                document.getElementById("course-price").textContent = `₹${basePrice.toLocaleString("en-IN")}`;
+                updateTotals();
+
+                const alreadyEnrolled = Array.isArray(user.enrolledCourses) && user.enrolledCourses.includes(courseId);
+                if (alreadyEnrolled) {
+                    showBanner("success", "You are already enrolled in this course.");
+                    resetPayBtn("Already Enrolled", true);
+                    return;
+                }
+
+                if (!course.curriculumAvailable && !(course.modules || []).some((m) => Array.isArray(m.lessons) && m.lessons.length > 0)) {
+                    showBanner("warn", "Curriculum Pending: This course does not yet contain usable lessons. Enrollment is paused until the instructor publishes lessons.");
+                    resetPayBtn("Curriculum Pending — Checkout Paused", true);
+                    return;
+                }
+
+                if (basePrice <= 0) {
+                    showBanner("success", "This course is completely free! Click below to enroll immediately.");
+                    payBtn.textContent = "Enroll Free Now";
+                    payBtn.disabled = false;
+                    payBtn.onclick = async () => {
+                        payBtn.disabled = true;
+                        payBtn.textContent = "Enrolling...";
+                        try {
+                            await apiRequest(`/api/courses/${encodeURIComponent(courseId)}/enroll`, { method: "POST" });
+                            window.location.href = `course-details.html?id=${encodeURIComponent(courseId)}`;
+                        } catch (err) {
+                            showBanner("error", err.message || "Free enrollment failed.");
+                            payBtn.disabled = false;
+                            payBtn.textContent = "Enroll Free Now";
+                        }
+                    };
+                    return;
+                }
+
+                if (!gatewayConfig.available) {
+                    showBanner("warn", "Online payments are currently paused while checkout is finalized. Try our Free starter course in the catalog or ask an administrator for enrollment.");
+                    resetPayBtn("Online Payments Temporarily On Hold", true);
+                    return;
+                }
+                if (gatewayConfig.demoMode) {
+                    showBanner("warn", "Development Demo Mode active: payments will use simulated order verification.");
+                }
+            } catch (err) {
+                showBanner("error", "Could not load checkout details: " + err.message);
+                resetPayBtn("Checkout Unavailable", true);
+                return;
+            }
+
+            function updateTotals() {
+                const tax = Math.round(basePrice * 0.18);
+                const discount = validatedReferralCode ? 100 : 0;
+                const finalTotal = Math.max(0, basePrice + tax - discount);
+                document.getElementById("course-tax").textContent = `₹${tax.toLocaleString("en-IN")}`;
+                document.getElementById("course-total").textContent = `₹${finalTotal.toLocaleString("en-IN")}`;
+            }
+
+            refBtn.addEventListener("click", async () => {
+                const code = document.getElementById("apply-refcode").value.trim().toUpperCase();
+                if (!code) return;
+                refBtn.disabled = true;
+                try {
+                    const res = await validateReferralCode(code);
+                    if (res.valid) {
+                        validatedReferralCode = res.code;
+                        document.getElementById("discount-row").style.display = "flex";
+                        updateTotals();
+                        refFeedback.style.color = "var(--stx-success-ink)";
+                        refFeedback.textContent = "₹100 referral discount applied.";
+                    }
+                } catch (err) {
+                    validatedReferralCode = null;
+                    document.getElementById("discount-row").style.display = "none";
+                    updateTotals();
+                    refFeedback.style.color = "var(--stx-danger-ink)";
+                    refFeedback.textContent = err.message || "Invalid referral code.";
+                } finally {
+                    refBtn.disabled = false;
+                }
+            });
+
+            payBtn.addEventListener("click", async () => {
+                if (inFlight || !gatewayConfig.available) return;
+                const billingName = document.getElementById("billing-name").value.trim();
+                const billingEmail = document.getElementById("billing-email").value.trim();
+                if (!billingName || !billingEmail) {
+                    showBanner("error", "Please enter your full name and email address.");
+                    return;
+                }
+
+                inFlight = true;
+                resetPayBtn("Creating Order...", true);
+
+                try {
+                    const order = await createCourseOrder(courseId, validatedReferralCode);
+
+                    if (order.demoMode) {
+                        const confirmed = await showConfirmModal({
+                            title: "Demo Checkout Mode",
+                            message: `Complete simulated demo enrollment for "${order.courseTitle}" (₹${order.pricing.total})?`,
+                            confirmText: "Complete Demo Payment",
+                        });
+                        if (!confirmed) {
+                            inFlight = false;
+                            showBanner("warn", "Demo checkout was cancelled. No charge was recorded.");
+                            resetPayBtn("Pay Securely", false);
+                            return;
+                        }
+                        await verifyCoursePayment({
+                            razorpay_order_id: order.id,
+                            razorpay_payment_id: order.demoPaymentId,
+                            razorpay_signature: order.demoSignature,
+                        });
+                        showBanner("success", "Demo enrollment confirmed! Redirecting to your course...");
+                        setTimeout(() => {
+                            window.location.href = `course-details.html?id=${encodeURIComponent(courseId)}`;
+                        }, 800);
+                        return;
+                    }
+
+                    if (!window.Razorpay || !gatewayConfig.keyId) {
+                        throw new Error("Payment gateway SDK failed to load. Please refresh and try again.");
+                    }
+
+                    const rzp = new window.Razorpay({
+                        key: gatewayConfig.keyId,
+                        amount: order.amount,
+                        currency: order.currency || "INR",
+                        name: "SkillTrix",
+                        description: order.courseTitle,
+                        order_id: order.id,
+                        prefill: {
+                            name: billingName,
+                            email: billingEmail,
+                            contact: document.getElementById("billing-phone").value.trim(),
+                        },
+                        handler: async (response) => {
+                            resetPayBtn("Verifying Payment...", true);
+                            try {
+                                await verifyCoursePayment({
+                                    razorpay_order_id: response.razorpay_order_id,
+                                    razorpay_payment_id: response.razorpay_payment_id,
+                                    razorpay_signature: response.razorpay_signature,
+                                });
+                                showBanner("success", "Payment verified! Redirecting to your course...");
+                                setTimeout(() => {
+                                    window.location.href = `course-details.html?id=${encodeURIComponent(courseId)}`;
+                                }, 800);
+                            } catch (verifyErr) {
+                                inFlight = false;
+                                showBanner("error", "Payment verification failed: " + verifyErr.message);
+                                resetPayBtn("Retry Payment", false);
+                            }
+                        },
+                        modal: {
+                            ondismiss: () => {
+                                inFlight = false;
+                                showBanner("warn", "Checkout cancelled. No payment was completed.");
+                                resetPayBtn("Pay Securely", false);
+                            },
+                        },
+                    });
+
+                    rzp.on("payment.failed", (resp) => {
+                        inFlight = false;
+                        const reason = resp?.error?.description || "Payment was declined or failed.";
+                        showBanner("error", "Payment failed: " + reason);
+                        resetPayBtn("Retry Payment", false);
+                    });
+
+                    rzp.open();
+                } catch (err) {
+                    inFlight = false;
+                    showBanner("error", err.message || "Unable to initiate checkout.");
+                    resetPayBtn("Pay Securely", false);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

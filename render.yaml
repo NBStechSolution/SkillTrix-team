@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: skilltrix-platform
+    runtime: node
+    rootDir: edtech-platform
+    buildCommand: cd backend && npm install --no-audit --no-fund
+    startCommand: node backend/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "5000"
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SKIP_STARTER_SEED
+        value: "true"
+      - key: ALLOW_DEMO_PAYMENTS
+        value: "false"
+      - key: ALLOW_PAYMENT_HOLD_ENROLL
+        value: "false"
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

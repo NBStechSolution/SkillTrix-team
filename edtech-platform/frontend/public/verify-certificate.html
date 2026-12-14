@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Verify any SkillTrix certificate ID or QR credential link directly against official records.">
+    <title>Verify Certificate - SkillTrix</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles/main.css">
+    <link rel="stylesheet" href="../styles/darkmode.css">
+    <link rel="stylesheet" href="../styles/pages.css">
+</head>
+<body class="light-mode">
+    <nav class="navbar navbar-fixed">
+        <a href="index.html" class="logo"><img src="../assets/skilltrix-logo.svg" alt="SkillTrix Logo" class="logo-img-sm"></a>
+        <ul class="nav-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="courses.html">Courses</a></li>
+            <li><a href="leaderboard.html">Leaderboard</a></li>
+            <li><a href="verify-certificate.html">Verify Cert</a></li>
+        </ul>
+        <div class="nav-actions">
+            <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+            <a href="login.html" class="login-btn">Log In</a>
+            <a href="signup.html" class="signup-btn">Sign Up</a>
+        </div>
+    </nav>
+
+    <main class="verify-container">
+        <div class="verify-emblem" aria-hidden="true">
+            <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h1 class="verify-title">Verify Certificate</h1>
+        <p class="verify-subtitle">Enter the unique SkillTrix Certificate ID or scan a credential QR code to validate authenticity.</p>
+
+        <label for="verify-cert-input" class="sr-only">Certificate ID</label>
+        <input id="verify-cert-input" type="text" class="verify-input tnum" aria-label="Certificate ID" placeholder="e.g. CERT-2026-A1B2C3">
+        <button id="verify-cert-btn" class="btn-primary btn-block" type="button">Verify Authenticity</button>
+
+        <div id="verify-result-box" class="result-box result-success">
+            <h3 class="verify-valid-title">
+                <svg class="stx-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                Authenticity Verified
+            </h3>
+            <div class="verify-meta-grid">
+                <div class="verify-meta-row"><span>Student Name</span><strong id="verify-student-name">--</strong></div>
+                <div class="verify-meta-row"><span>Course</span><strong id="verify-course-name">--</strong></div>
+                <div class="verify-meta-row"><span>Score &amp; Rank</span><strong id="verify-score-rank" class="tnum">--</strong></div>
+                <div class="verify-meta-row"><span>Issue Date</span><strong id="verify-issue-date" class="tnum">--</strong></div>
+            </div>
+        </div>
+
+        <div id="verify-error-box" class="result-box result-error"></div>
+    </main>
+    <script src="../scripts/darkmode.js"></script>
+    <script type="module">
+        import { syncNavbarAuthState } from "../components/navbar.js";
+        syncNavbarAuthState();
+    </script>
+    <script type="module" src="../pages/certificates/certificate-verify.js"></script>
+</body>
+</html>

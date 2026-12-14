@@ -1,0 +1,7 @@
+{
+  "name": "skilltrix-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vanilla ES Module frontend package descriptor for SkillTrix"
+}

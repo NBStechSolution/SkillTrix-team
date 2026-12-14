@@ -1,0 +1,111 @@
+/* SkillTrix Concept A Base Reset, Accessible Focus, Fluid Typography & Structural Containers */
+
+[hidden] {
+    display: none !important;
+}
+
+*,
+*::before,
+*::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    max-width: 100%;
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    max-width: 100%;
+    min-height: 100vh;
+    transition: background-color var(--dur-standard, 200ms) var(--ease-standard, ease),
+                color var(--dur-standard, 200ms) var(--ease-standard, ease);
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+ul {
+    list-style: none;
+}
+
+img,
+svg {
+    max-width: 100%;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--stx-primary-ink);
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+}
+
+/* Typography Hierarchy */
+h1, h2, h3, h4, h5, h6,
+.stx-display,
+.stx-h1,
+.stx-h2,
+.stx-h3,
+.stx-h4,
+.stx-h5,
+.stx-h6 {
+    font-family: var(--font-heading);
+    color: var(--stx-heading);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.stx-display {
+    font-size: var(--text-display);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+}
+
+h1, .stx-h1 { font-size: var(--text-h1); font-weight: 800; }
+h2, .stx-h2 { font-size: var(--text-h2); font-weight: 700; }
+h3, .stx-h3 { font-size: var(--text-h3); font-weight: 700; }
+h4, .stx-h4 { font-size: var(--text-h4); font-weight: 600; }
+h5, .stx-h5 { font-size: var(--text-h5); font-weight: 600; }
+h6, .stx-h6 { font-size: var(--text-h6); font-weight: 600; }
+
+.stx-body-lg { font-size: var(--text-body-lg); color: var(--stx-body); line-height: 1.65; }
+.stx-body-sm { font-size: var(--text-body-sm); color: var(--stx-body); line-height: 1.5; }
+.stx-caption { font-size: var(--text-caption); color: var(--stx-muted); line-height: 1.4; }
+.stx-label { font-size: 0.875rem; font-weight: 600; color: var(--stx-heading); }
+
+code, pre, .stx-code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+}
+
+.stx-container {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: clamp(1rem, 4vw, 2.5rem);
+    padding-right: clamp(1rem, 4vw, 2.5rem);
+}
+
+.stx-container-narrow {
+    width: 100%;
+    max-width: var(--container-narrow);
+    margin-left: auto;
+    margin-right: auto;
+}

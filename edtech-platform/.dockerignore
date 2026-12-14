@@ -1,0 +1,11 @@
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+.env
+backend/.env
+serviceAccountKey.json
+firebase-key.json
+*.log
+certificates/generated/
+uploads/
+.git/

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Moderate student course reviews and ratings in SkillTrix Admin.">
+    <title>Manage Reviews - SkillTrix Admin</title>
+    <link rel="icon" type="image/svg+xml" href="../frontend/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../frontend/styles/main.css">
+    <link rel="stylesheet" href="../frontend/styles/darkmode.css">
+    <link rel="stylesheet" href="admin-styles.css">
+</head>
+<body class="light-mode">
+    <div class="admin-mobile-bar">
+        <div class="admin-logo-badge">
+            <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" width="110" height="28">
+            <span class="brand-sub">Admin</span>
+        </div>
+        <button type="button" id="admin-menu-toggle" class="admin-menu-toggle" aria-expanded="false" aria-controls="admin-sidebar-nav">Menu</button>
+    </div>
+    <div class="admin-drawer-backdrop" aria-hidden="true"></div>
+    <div class="admin-layout">
+        <aside class="admin-sidebar" id="admin-sidebar-nav">
+            <div class="admin-sidebar-top">
+                <div class="admin-logo-badge">
+                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo">
+                    <span class="brand-sub">Admin</span>
+                </div>
+                <button type="button" id="admin-drawer-close" class="admin-sidebar-close" aria-label="Close navigation menu">&times;</button>
+            </div>
+            <nav class="admin-nav">
+                <a href="admin-dashboard.html" class="admin-link">Dashboard</a>
+                <a href="manage-courses.html" class="admin-link">Courses</a>
+                <a href="assignments.html" class="admin-link">Assignments</a>
+                <a href="students.html" class="admin-link">Students</a>
+                <a href="certificates.html" class="admin-link">Certificates</a>
+                <a href="payments.html" class="admin-link">Payments</a>
+                <a href="reviews.html" class="admin-link active">Reviews</a>
+                <a href="support.html" class="admin-link">Support &amp; Leads</a>
+                <a href="../frontend/public/live-class.html" class="admin-link">Host Live Class</a>
+                <a href="#" data-admin-logout class="admin-link admin-logout-link">Log Out</a>
+            </nav>
+        </aside>
+
+        <main class="admin-content">
+            <div class="admin-header">
+                <h1>Course Reviews</h1>
+                <div class="admin-header-actions">
+                    <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme"></button>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Rating</th>
+                        <th>Comment</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reviews-tbody">
+                    <tr>
+                        <td colspan="6" class="table-empty-cell">Loading reviews...</td>
+                    </tr>
+                </tbody>
+            </table>
+            </div>
+        </main>
+    </div>
+    <script src="../frontend/scripts/darkmode.js"></script>
+    <script type="module">
+        import { requireAdminSession, apiRequest, escapeHtml, showToast, showConfirmModal } from "./admin-js/admin-auth.js";
+
+        document.addEventListener("DOMContentLoaded", async () => {
+            const adminUser = await requireAdminSession();
+            if (!adminUser) return;
+
+            const tbody = document.getElementById("reviews-tbody");
+
+            async function loadReviews() {
+                try {
+                    const res = await apiRequest("/api/reviews");
+                    const reviews = res.data || [];
+                    if (reviews.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" class="table-empty-cell">No reviews yet.</td></tr>';
+                        return;
+                    }
+
+                    tbody.innerHTML = "";
+                    reviews.forEach((r) => {
+                        const tr = document.createElement("tr");
+                        const dateVal = r.createdAt?._seconds
+                            ? new Date(r.createdAt._seconds * 1000).toLocaleDateString()
+                            : (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "--");
+                        const stars = "★".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
+                        tr.innerHTML = `
+                            <td class="tnum">${escapeHtml(dateVal)}</td>
+                            <td><strong>${escapeHtml(r.studentName || "Student")}</strong></td>
+                            <td>${escapeHtml(r.courseTitle || r.courseId)}</td>
+                            <td class="stars">${stars}</td>
+                            <td>${escapeHtml(r.comment)}</td>
+                            <td></td>
+                        `;
+                        const delBtn = document.createElement("button");
+                        delBtn.className = "btn-delete";
+                        delBtn.textContent = "Delete";
+                        delBtn.addEventListener("click", async () => {
+                            const ok = await showConfirmModal({
+                                title: "Delete Review",
+                                message: "Delete this student review permanently?",
+                                confirmText: "Delete",
+                                danger: true,
+                            });
+                            if (!ok) return;
+                            try {
+                                await apiRequest(`/api/reviews/${encodeURIComponent(r.id)}`, { method: "DELETE" });
+                                showToast("Review deleted.", { type: "success" });
+                                loadReviews();
+                            } catch (err) {
+                                showToast("Failed to delete: " + err.message, { type: "error" });
+                            }
+                        });
+                        tr.lastElementChild.appendChild(delBtn);
+                        tbody.appendChild(tr);
+                    });
+                } catch (err) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
+                }
+            }
+
+            loadReviews();
+        });
+    </script>
+</body>
+</html>
