@@ -74,17 +74,15 @@ export function renderCourseCard(course, { isEnrolled = false } = {}) {
                 </div>
                 <div class="price tnum ${isFree ? "price-green" : priceClass}">${priceLabel}</div>
             </div>
-            <div style="display: flex; gap: 0.6rem; margin-top: 1.15rem;">
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.15rem;">
                 ${
                     isEnrolled
                         ? `<a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-primary btn-rect btn-sm" style="flex:1;">Continue Learning</a>`
-                        : !curriculumAvailable
-                            ? `<a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-secondary btn-rect btn-sm" style="flex:1;">Preview Overview</a>`
-                            : isFree
-                                ? `<button type="button" data-free-enroll="${escapeHtml(course.id)}" class="btn-primary btn-rect btn-sm" style="flex:1;">Enroll Free</button>
-                                   <a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-secondary btn-rect btn-sm">Preview</a>`
-                                : `<button type="button" data-enroll="${escapeHtml(course.id)}" class="btn-primary btn-rect btn-sm" style="flex:1;">Enroll Now</button>
-                                   <a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-secondary btn-rect btn-sm">Preview</a>`
+                        : isFree
+                            ? `<a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-secondary btn-rect btn-sm">Preview</a>
+                               <button type="button" data-free-enroll="${escapeHtml(course.id)}" class="btn-primary btn-rect btn-sm" style="flex:1;">Enroll Free</button>`
+                            : `<a href="course-details.html?id=${encodeURIComponent(course.id)}" class="btn-secondary btn-rect btn-sm">Preview</a>
+                               <button type="button" data-enroll="${escapeHtml(course.id)}" class="btn-primary btn-rect btn-sm" style="flex:1;">Enroll Now</button>`
                 }
             </div>
         </div>
@@ -101,7 +99,7 @@ export function renderCourseCard(course, { isEnrolled = false } = {}) {
             const fbUser = await waitForAuthUser();
             const cached = getCachedUser();
             if (!fbUser && !cached?.token) {
-                const dest = encodeURIComponent(`${window.location.origin}/frontend/public/course-details.html?id=${course.id}`);
+                const dest = encodeURIComponent(`${window.location.origin}/frontend/public/course-details.html?id=${encodeURIComponent(course.id)}`);
                 window.location.href = `login.html?redirect=${dest}`;
                 return;
             }

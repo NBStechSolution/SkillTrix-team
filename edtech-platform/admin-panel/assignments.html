@@ -162,23 +162,33 @@
                             const tr = document.createElement("tr");
                             const isGraded = s.status === "graded";
                             tr.innerHTML = `
-                                <td><strong>${escapeHtml(s.studentName || s.uid)}</strong></td>
-                                <td><strong>${escapeHtml(s.assignmentTitle)}</strong><div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(s.courseTitle)}</div></td>
-                                <td>
+                                <td data-label="Student"><strong>${escapeHtml(s.studentName || s.uid)}</strong></td>
+                                <td data-label="Assignment & Course"><strong>${escapeHtml(s.assignmentTitle)}</strong><div style="font-size:0.8rem; color:var(--text-muted);">${escapeHtml(s.courseTitle)}</div></td>
+                                <td data-label="Deliverable">
                                     ${s.submissionUrl ? `<a href="${escapeHtml(s.submissionUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary-ink); font-weight:600;">Open URL</a>` : ""}
                                     ${s.notes ? `<div style="font-size:0.82rem; color:var(--text-muted); max-width:240px;">${escapeHtml(s.notes)}</div>` : ""}
                                 </td>
-                                <td><span class="${isGraded ? "stx-pill-success" : "stx-pill-warn"}">${isGraded ? `Graded (${s.score}/${s.maxScore})` : "Pending"}</span></td>
-                                <td>
+                                <td data-label="Status"><span class="${isGraded ? "stx-pill-success" : "stx-pill-warn"}">${isGraded ? `Graded (${s.score}/${s.maxScore})` : "Pending"}</span></td>
+                                <td data-label="Grade & Feedback">
                                     <div style="display:flex; gap:0.4rem; flex-wrap:wrap; align-items:center;">
-                                        <input type="number" class="grade-score-in" min="0" max="${Number(s.maxScore || 100)}" value="${s.score ?? ""}" placeholder="0-${Number(s.maxScore || 100)}" style="width:76px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
-                                        <input type="text" class="grade-fb-in" value="${escapeHtml(s.feedback || "")}" placeholder="Feedback" style="width:140px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
+                                        <input type="number" class="grade-score-in" aria-label="Score for ${escapeHtml(s.studentName || "student")}" min="0" max="${Number(s.maxScore || 100)}" value="${s.score ?? ""}" placeholder="0-${Number(s.maxScore || 100)}" style="width:76px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
+                                        <input type="text" class="grade-fb-in" aria-label="Feedback for ${escapeHtml(s.studentName || "student")}" value="${escapeHtml(s.feedback || "")}" placeholder="Feedback" style="width:140px; padding:0.35rem; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-color); color:var(--text-color);">
                                         <button type="button" class="btn-approve grade-save-btn">Save</button>
                                     </div>
                                 </td>
                             `;
                             tr.querySelector(".grade-save-btn").addEventListener("click", async () => {
-                                const score = Number(tr.querySelector(".grade-score-in").value);
+                                const rawScore = tr.querySelector(".grade-score-in").value.trim();
+                                const maxScore = Number(s.maxScore || 100);
+                                if (rawScore === "") {
+                                    showToast("Enter a numeric score before saving.", { type: "warning" });
+                                    return;
+                                }
+                                const score = Number(rawScore);
+                                if (Number.isNaN(score) || score < 0 || score > maxScore) {
+                                    showToast(`Score must be between 0 and ${maxScore}.`, { type: "warning" });
+                                    return;
+                                }
                                 const feedback = tr.querySelector(".grade-fb-in").value.trim();
                                 try {
                                     await apiRequest(`/api/assignments/submissions/${encodeURIComponent(s.id)}/grade`, {
@@ -202,11 +212,11 @@
                         assigns.forEach((a) => {
                             const tr = document.createElement("tr");
                             tr.innerHTML = `
-                                <td><strong>${escapeHtml(a.title)}</strong></td>
-                                <td><strong>${escapeHtml(courseNameMap.get(a.courseId) || a.courseId)}</strong></td>
-                                <td class="tnum">${escapeHtml(a.dueDate || "--")}</td>
-                                <td class="tnum">${Number(a.maxScore || 100)}</td>
-                                <td><button type="button" class="btn-delete">Delete</button></td>
+                                <td data-label="Title"><strong>${escapeHtml(a.title)}</strong></td>
+                                <td data-label="Course"><strong>${escapeHtml(courseNameMap.get(a.courseId) || a.courseId)}</strong></td>
+                                <td data-label="Due Date" class="tnum">${escapeHtml(a.dueDate || "--")}</td>
+                                <td data-label="Max Score" class="tnum">${Number(a.maxScore || 100)}</td>
+                                <td data-label="Action"><button type="button" class="btn-delete">Delete</button></td>
                             `;
                             tr.querySelector(".btn-delete").addEventListener("click", async () => {
                                 const ok = await showConfirmModal({
@@ -216,15 +226,20 @@
                                     danger: true,
                                 });
                                 if (!ok) return;
-                                await apiRequest(`/api/assignments/${encodeURIComponent(a.id)}`, { method: "DELETE" });
-                                showToast("Assignment deleted.", { type: "success" });
-                                loadAssignmentsAndSubmissions();
+                                try {
+                                    await apiRequest(`/api/assignments/${encodeURIComponent(a.id)}`, { method: "DELETE" });
+                                    showToast("Assignment deleted.", { type: "success" });
+                                    loadAssignmentsAndSubmissions();
+                                } catch (err) {
+                                    showToast("Could not delete assignment: " + err.message, { type: "error" });
+                                }
                             });
                             assignsTbody.appendChild(tr);
                         });
                     }
                 } catch (err) {
                     subsTbody.innerHTML = `<tr><td colspan="5" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
+                    assignsTbody.innerHTML = `<tr><td colspan="5" class="table-error-cell">${escapeHtml(err.message)}</td></tr>`;
                 }
             }
 

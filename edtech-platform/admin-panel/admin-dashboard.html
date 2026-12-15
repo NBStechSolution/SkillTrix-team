@@ -26,7 +26,7 @@
         <aside class="admin-sidebar" id="admin-sidebar-nav">
             <div class="admin-sidebar-top">
                 <div class="admin-logo-badge">
-                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo">
+                    <img src="../frontend/assets/skilltrix-logo.svg" alt="SkillTrix Logo" width="110" height="28">
                     <span class="brand-sub">Admin</span>
                 </div>
                 <button type="button" id="admin-drawer-close" class="admin-sidebar-close" aria-label="Close navigation menu">&times;</button>
@@ -97,7 +97,9 @@
             <div class="admin-panel-card">
                 <h2>Post Live Announcement</h2>
                 <form id="announcement-form" class="admin-announcement-form">
+                    <label for="ann-title" class="sr-only">Announcement Title</label>
                     <input type="text" id="ann-title" placeholder="Announcement Title" required>
+                    <label for="ann-message" class="sr-only">Announcement Message</label>
                     <textarea id="ann-message" rows="3" placeholder="Message for all students..." required></textarea>
                     <button type="submit" class="btn-primary">Send Notification</button>
                 </form>
@@ -149,11 +151,11 @@
                     pending.forEach((cert) => {
                         const tr = document.createElement("tr");
                         tr.innerHTML = `
-                            <td><strong>${escapeHtml(cert.studentName || "--")}</strong></td>
-                            <td>${escapeHtml(cert.courseName || "--")}</td>
-                            <td class="tnum">${Number(cert.score || 0)}%</td>
-                            <td><span class="stx-pill-brand">${escapeHtml(cert.rank || "--")}</span></td>
-                            <td></td>
+                            <td data-label="Student Name"><strong>${escapeHtml(cert.studentName || "--")}</strong></td>
+                            <td data-label="Course">${escapeHtml(cert.courseName || "--")}</td>
+                            <td data-label="Score" class="tnum">${Number(cert.score || 0)}%</td>
+                            <td data-label="Rank"><span class="stx-pill-brand">${escapeHtml(cert.rank || "--")}</span></td>
+                            <td data-label="Action"></td>
                         `;
                         const btn = document.createElement("button");
                         btn.className = "btn-approve";

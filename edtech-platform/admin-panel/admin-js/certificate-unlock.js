@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const res = await apiRequest("/api/certificates");
             const certs = res.data || [];
             if (certs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No certificates requested or issued yet.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="table-empty-cell">No certificates requested or issued yet.</td></tr>';
                 return;
             }
 
@@ -32,12 +32,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                     ? new Date(rawDate._seconds * 1000).toLocaleDateString()
                     : (rawDate ? String(rawDate) : "--");
                 tr.innerHTML = `
-                    <td class="student-id tnum">${escapeHtml(c.certificateId)}</td>
-                    <td><strong>${escapeHtml(c.studentName || "--")}</strong></td>
-                    <td>${escapeHtml(c.courseName || "--")}</td>
-                    <td class="tnum">${escapeHtml(dateVal)}</td>
-                    <td class="tnum"><span class="stx-pill-brand">${escapeHtml(c.rank || "--")}</span> (${Number(c.score || 0)}%)</td>
-                    <td></td>
+                    <td data-label="Cert ID" class="student-id tnum">${escapeHtml(c.certificateId)}</td>
+                    <td data-label="Student"><strong>${escapeHtml(c.studentName || "--")}</strong></td>
+                    <td data-label="Course">${escapeHtml(c.courseName || "--")}</td>
+                    <td data-label="Date" class="tnum">${escapeHtml(dateVal)}</td>
+                    <td data-label="Grade" class="tnum"><span class="stx-pill-brand">${escapeHtml(c.rank || "--")}</span> (${Number(c.score || 0)}%)</td>
+                    <td data-label="Action"></td>
                 `;
 
                 const actionTd = tr.lastElementChild;

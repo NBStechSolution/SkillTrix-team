@@ -112,11 +112,11 @@
                         const isResolved = c.status === "resolved";
                         const tr = document.createElement("tr");
                         tr.innerHTML = `
-                            <td><strong>${escapeHtml(c.name || "--")}</strong></td>
-                            <td>${escapeHtml(c.email || "--")}</td>
-                            <td>${escapeHtml(c.message || "")}</td>
-                            <td><span class="${isResolved ? "stx-pill-success" : "stx-pill-warn"}">${isResolved ? "Resolved" : "Open"}</span></td>
-                            <td><button type="button" class="${isResolved ? "btn-view" : "btn-approve"} toggle-status-btn">${isResolved ? "Reopen" : "Mark Resolved"}</button></td>
+                            <td data-label="Name"><strong>${escapeHtml(c.name || "--")}</strong></td>
+                            <td data-label="Email">${escapeHtml(c.email || "--")}</td>
+                            <td data-label="Message">${escapeHtml(c.message || "")}</td>
+                            <td data-label="Status"><span class="${isResolved ? "stx-pill-success" : "stx-pill-warn"}">${isResolved ? "Resolved" : "Open"}</span></td>
+                            <td data-label="Action"><button type="button" class="${isResolved ? "btn-view" : "btn-approve"} toggle-status-btn">${isResolved ? "Reopen" : "Mark Resolved"}</button></td>
                         `;
                         tr.querySelector(".toggle-status-btn").addEventListener("click", async () => {
                             try {
@@ -152,8 +152,8 @@
                             : (s.subscribedAt ? new Date(s.subscribedAt).toLocaleDateString() : "--");
                         const tr = document.createElement("tr");
                         tr.innerHTML = `
-                            <td><strong>${escapeHtml(s.email || s.id)}</strong></td>
-                            <td class="tnum">${escapeHtml(dateStr)}</td>
+                            <td data-label="Email"><strong>${escapeHtml(s.email || s.id)}</strong></td>
+                            <td data-label="Subscribed" class="tnum">${escapeHtml(dateStr)}</td>
                         `;
                         newsTbody.appendChild(tr);
                     });

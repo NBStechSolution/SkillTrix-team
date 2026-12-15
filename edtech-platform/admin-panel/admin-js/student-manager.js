@@ -14,7 +14,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const res = await apiRequest(`/api/students${qs}`);
             const students = (res.data || []).filter((s) => s.role !== "admin" && s.role !== "superadmin");
             if (students.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No matching students found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="table-empty-cell">No matching students found.</td></tr>';
                 return;
             }
 
@@ -27,12 +27,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const enrolledCount = Array.isArray(s.enrolledCourses) ? s.enrolledCourses.length : 0;
 
                 tr.innerHTML = `
-                    <td class="student-id tnum">${escapeHtml(s.studentId || "--")}</td>
-                    <td><strong>${escapeHtml(s.displayName || "Student")}</strong></td>
-                    <td>${escapeHtml(s.email || "--")}</td>
-                    <td class="tnum">${enrolledCount} Course(s)</td>
-                    <td class="tnum">${escapeHtml(joinDate)}</td>
-                    <td><span class="stx-pill-brand">${escapeHtml(s.rank || "Pending")}</span></td>
+                    <td data-label="Student ID" class="student-id tnum">${escapeHtml(s.studentId || "--")}</td>
+                    <td data-label="Full Name"><strong>${escapeHtml(s.displayName || "Student")}</strong></td>
+                    <td data-label="Email">${escapeHtml(s.email || "--")}</td>
+                    <td data-label="Enrolled Courses" class="tnum">${enrolledCount} Course(s)</td>
+                    <td data-label="Join Date" class="tnum">${escapeHtml(joinDate)}</td>
+                    <td data-label="Rank"><span class="stx-pill-brand">${escapeHtml(s.rank || "Pending")}</span></td>
                 `;
                 tbody.appendChild(tr);
             });

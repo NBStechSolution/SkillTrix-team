@@ -101,12 +101,12 @@
                             : (r.createdAt ? new Date(r.createdAt).toLocaleDateString() : "--");
                         const stars = "★".repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
                         tr.innerHTML = `
-                            <td class="tnum">${escapeHtml(dateVal)}</td>
-                            <td><strong>${escapeHtml(r.studentName || "Student")}</strong></td>
-                            <td>${escapeHtml(r.courseTitle || r.courseId)}</td>
-                            <td class="stars">${stars}</td>
-                            <td>${escapeHtml(r.comment)}</td>
-                            <td></td>
+                            <td data-label="Date" class="tnum">${escapeHtml(dateVal)}</td>
+                            <td data-label="Student"><strong>${escapeHtml(r.studentName || "Student")}</strong></td>
+                            <td data-label="Course">${escapeHtml(r.courseTitle || r.courseId)}</td>
+                            <td data-label="Rating" class="stars">${stars}</td>
+                            <td data-label="Comment">${escapeHtml(r.comment)}</td>
+                            <td data-label="Action"></td>
                         `;
                         const delBtn = document.createElement("button");
                         delBtn.className = "btn-delete";

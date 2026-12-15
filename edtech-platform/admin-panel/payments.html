@@ -105,13 +105,13 @@
                         const pillCls = isRefunded ? "stx-pill-warn" : (isPaidOk ? "stx-pill-success" : "stx-pill-danger");
                         const refKey = p.paymentId || p.id;
                         tr.innerHTML = `
-                            <td class="student-id tnum">${escapeHtml(p.paymentId || p.orderId || p.id)}</td>
-                            <td><strong>${escapeHtml(p.studentName || p.studentEmail || p.uid)}</strong></td>
-                            <td>${escapeHtml(p.courseTitle || p.courseId)}</td>
-                            <td class="tnum">₹${Number(p.amount || 0).toLocaleString("en-IN")}</td>
-                            <td class="tnum">${escapeHtml(dateVal)}</td>
-                            <td><span class="${pillCls}">${escapeHtml(p.status || "success")}</span></td>
-                            <td>${isRefunded ? '<span class="stx-pill-neutral">Refunded</span>' : '<button type="button" class="btn-delete refund-btn">Refund</button>'}</td>
+                            <td data-label="Payment ID" class="student-id tnum">${escapeHtml(p.paymentId || p.orderId || p.id)}</td>
+                            <td data-label="Student"><strong>${escapeHtml(p.studentName || p.studentEmail || p.uid)}</strong></td>
+                            <td data-label="Course">${escapeHtml(p.courseTitle || p.courseId)}</td>
+                            <td data-label="Amount" class="tnum">₹${Number(p.amount || 0).toLocaleString("en-IN")}</td>
+                            <td data-label="Date" class="tnum">${escapeHtml(dateVal)}</td>
+                            <td data-label="Status"><span class="${pillCls}">${escapeHtml(p.status || "success")}</span></td>
+                            <td data-label="Action">${isRefunded ? '<span class="stx-pill-neutral">Refunded</span>' : '<button type="button" class="btn-delete refund-btn">Refund</button>'}</td>
                         `;
                         const refundBtn = tr.querySelector(".refund-btn");
                         if (refundBtn) {

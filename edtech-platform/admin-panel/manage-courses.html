@@ -111,16 +111,16 @@
                             : '<span class="stx-pill-warn">Curriculum Pending</span>';
 
                         tr.innerHTML = `
-                            <td>
+                            <td data-label="Course Title">
                                 <strong>${escapeHtml(course.title)}</strong>
                                 ${hasDuplicateTitle ? '<div style="margin-top:0.25rem;"><span class="stx-pill-neutral">Duplicate Title</span></div>' : ""}
                             </td>
-                            <td>${escapeHtml(course.category)}</td>
-                            <td>${currPill}</td>
-                            <td class="tnum">₹${Number(course.price || 0).toLocaleString("en-IN")}</td>
-                            <td class="tnum">${Number(course.enrolled || 0)}</td>
-                            <td><span class="${isDraft ? "stx-pill-warn" : "stx-pill-success"}">${escapeHtml(course.status || "Published")}</span></td>
-                            <td class="action-btns"></td>
+                            <td data-label="Category">${escapeHtml(course.category)}</td>
+                            <td data-label="Curriculum">${currPill}</td>
+                            <td data-label="Price" class="tnum">₹${Number(course.price || 0).toLocaleString("en-IN")}</td>
+                            <td data-label="Enrolled" class="tnum">${Number(course.enrolled || 0)}</td>
+                            <td data-label="Status"><span class="${isDraft ? "stx-pill-warn" : "stx-pill-success"}">${escapeHtml(course.status || "Published")}</span></td>
+                            <td data-label="Actions" class="action-btns"></td>
                         `;
 
                         const actionsTd = tr.lastElementChild;

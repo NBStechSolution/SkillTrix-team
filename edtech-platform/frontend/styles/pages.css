@@ -978,7 +978,7 @@
     align-items: center;
     gap: 0.38rem;
     padding: 0.35rem 0.65rem;
-    min-height: 34px;
+    min-height: 38px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
     background: var(--bg-subtle);
@@ -2096,8 +2096,8 @@
 .tools-label { font-weight: 700; font-size: 0.86rem; color: var(--text-color); }
 .tools-spacer { flex: 1; }
 .ink-swatch {
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
     border: 2px solid var(--border-color);
     cursor: pointer;
@@ -2116,8 +2116,8 @@
     margin: 0 0.15rem;
 }
 .tool-chip-btn {
-    min-width: 34px;
-    height: 32px;
+    min-width: 38px;
+    height: 38px;
     padding: 0 0.65rem;
     border-radius: 999px;
     border: 1px solid var(--border-color);

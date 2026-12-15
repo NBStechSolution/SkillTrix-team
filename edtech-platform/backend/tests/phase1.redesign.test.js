@@ -721,3 +721,16 @@ test('Upgrades bundle: 4-step wizard, player pro & timestamp notes, quiz jump pa
     assert.ok(quizResultHtml.includes('id="quiz-review-section"') && quizResultHtml.includes('id="quiz-review-list"'));
     assert.ok(certHtml.includes('id="cert-issue-date"') && certHtml.includes('id="copy-verify-url-btn"'));
 });
+
+test('Course card always renders Preview beside Enroll Now (paid checkout) or Enroll Free (no payment), keeping Continue Learning for enrolled students', () => {
+    const cardJs = fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/components/course-card.js'), 'utf8');
+    assert.ok(cardJs.includes('data-free-enroll=') && cardJs.includes('Enroll Free'));
+    assert.ok(cardJs.includes('data-enroll=') && cardJs.includes('Enroll Now'));
+    assert.ok(cardJs.includes('Continue Learning'));
+    assert.ok(!cardJs.includes('Preview Overview'), 'Course card should render Preview beside Enroll instead of hiding Enroll behind Preview Overview');
+    assert.ok(cardJs.includes('flex-wrap: wrap'));
+    assert.ok(cardJs.includes('checkout.html?courseId='));
+    assert.ok(cardJs.includes('/api/courses/${encodeURIComponent(course.id)}/enroll'));
+    assert.ok(cardJs.indexOf('>Preview</a>') < cardJs.indexOf('data-free-enroll='));
+    assert.ok(cardJs.lastIndexOf('>Preview</a>') < cardJs.indexOf('data-enroll='));
+});

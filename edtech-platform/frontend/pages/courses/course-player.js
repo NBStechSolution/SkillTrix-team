@@ -686,6 +686,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     window.addEventListener("pagehide", () => {
+        if (autoplayTimer) {
+            clearTimeout(autoplayTimer);
+            autoplayTimer = null;
+        }
+        if (notesAutosaveTimer) {
+            clearTimeout(notesAutosaveTimer);
+            notesAutosaveTimer = null;
+        }
         flushVisibleProgress({ keepalive: true });
         playerController.destroy();
     });
@@ -719,11 +727,53 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    // Notes persistence, timestamp linking & export
+    // Notes persistence, debounced autosave, timestamp linking & export
     const notesTextarea = document.getElementById("student-notes");
     const saveNotesBtn = document.getElementById("save-notes-btn");
+    const notesSyncStatus = document.getElementById("notes-sync-status");
     const pinTimestampBtn = document.getElementById("pin-timestamp-btn");
     const noteChipsEl = document.getElementById("note-timestamp-chips");
+    let notesAutosaveTimer = null;
+    let lastSavedNotesText = "";
+
+    function setNotesStatus(label, variant = "success") {
+        if (!notesSyncStatus) return;
+        notesSyncStatus.textContent = label;
+        notesSyncStatus.className = `stx-pill stx-pill-${variant}`;
+    }
+
+    async function persistNotesContent({ silent = false } = {}) {
+        if (!notesTextarea) return;
+        const nextText = notesTextarea.value;
+        if (silent && nextText === lastSavedNotesText) return;
+        if (saveNotesBtn && !silent) saveNotesBtn.disabled = true;
+        setNotesStatus("Saving...", "neutral");
+        try {
+            await saveCourseNotes(course.id, nextText);
+            lastSavedNotesText = nextText;
+            const hhmm = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            setNotesStatus(`Saved ${hhmm}`, "success");
+            if (!silent && saveNotesBtn) {
+                saveNotesBtn.textContent = "Saved!";
+                setTimeout(() => { saveNotesBtn.textContent = "Save Notes"; }, 1800);
+            }
+        } catch (err) {
+            setNotesStatus("Sync failed", "danger");
+            if (!silent) setPlayerStatus("Failed to save notes: " + err.message, true);
+        } finally {
+            if (saveNotesBtn && !silent) saveNotesBtn.disabled = false;
+        }
+    }
+
+    function scheduleNotesAutosave() {
+        if (!notesTextarea) return;
+        setNotesStatus("Unsaved...", "warn");
+        if (notesAutosaveTimer) clearTimeout(notesAutosaveTimer);
+        notesAutosaveTimer = setTimeout(() => {
+            notesAutosaveTimer = null;
+            persistNotesContent({ silent: true });
+        }, 1500);
+    }
 
     function renderNoteTimestampChips() {
         if (!noteChipsEl || !notesTextarea) return;
@@ -753,9 +803,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (notesTextarea) {
         try {
             notesTextarea.value = await fetchCourseNotes(course.id);
+            lastSavedNotesText = notesTextarea.value;
         } catch (_) {}
         renderNoteTimestampChips();
-        notesTextarea.addEventListener("input", renderNoteTimestampChips);
+        notesTextarea.addEventListener("input", () => {
+            renderNoteTimestampChips();
+            scheduleNotesAutosave();
+        });
     }
 
     if (pinTimestampBtn && notesTextarea) {
@@ -767,21 +821,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             notesTextarea.focus();
             notesTextarea.setSelectionRange(notesTextarea.value.length, notesTextarea.value.length);
             renderNoteTimestampChips();
+            scheduleNotesAutosave();
         });
     }
 
     if (saveNotesBtn && notesTextarea) {
-        saveNotesBtn.addEventListener("click", async () => {
-            saveNotesBtn.disabled = true;
-            try {
-                await saveCourseNotes(course.id, notesTextarea.value);
-                saveNotesBtn.textContent = "Saved!";
-                setTimeout(() => { saveNotesBtn.textContent = "Save Notes"; }, 1800);
-            } catch (err) {
-                setPlayerStatus("Failed to save notes: " + err.message, true);
-            } finally {
-                saveNotesBtn.disabled = false;
+        saveNotesBtn.addEventListener("click", () => {
+            if (notesAutosaveTimer) {
+                clearTimeout(notesAutosaveTimer);
+                notesAutosaveTimer = null;
             }
+            persistNotesContent({ silent: false });
         });
     }
 

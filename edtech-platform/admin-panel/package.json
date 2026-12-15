@@ -1,0 +1,7 @@
+{
+  "name": "skilltrix-admin-panel",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vanilla ES Module admin panel package descriptor for SkillTrix"
+}
