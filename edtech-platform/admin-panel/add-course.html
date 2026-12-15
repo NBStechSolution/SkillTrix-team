@@ -52,108 +52,179 @@
                 </div>
             </div>
 
-            <div class="form-container">
+            <div class="form-container wizard-shell">
                 <div id="course-validation-summary" class="admin-validation-summary" role="alert" aria-live="polite" hidden tabindex="-1"></div>
 
+                <nav class="wizard-stepper" aria-label="Course creation steps">
+                    <button type="button" class="wizard-step-tab is-active" data-step-target="1" aria-current="step">
+                        <span class="wizard-step-num tnum">1</span>
+                        <span class="wizard-step-label">Basics</span>
+                    </button>
+                    <button type="button" class="wizard-step-tab" data-step-target="2">
+                        <span class="wizard-step-num tnum">2</span>
+                        <span class="wizard-step-label">Pricing &amp; Media</span>
+                    </button>
+                    <button type="button" class="wizard-step-tab" data-step-target="3">
+                        <span class="wizard-step-num tnum">3</span>
+                        <span class="wizard-step-label">Curriculum</span>
+                    </button>
+                    <button type="button" class="wizard-step-tab" data-step-target="4">
+                        <span class="wizard-step-num tnum">4</span>
+                        <span class="wizard-step-label">Quiz &amp; Publish</span>
+                    </button>
+                </nav>
+
                 <form id="addCourseForm" novalidate>
-                    <h2 class="form-section-title">Course Basics</h2>
-                    <div class="form-group">
-                        <label for="courseTitle">Course Title <span class="required-star" aria-hidden="true">*</span></label>
-                        <input type="text" id="courseTitle" placeholder="e.g. Modern TypeScript & API Engineering" required aria-required="true">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="courseDesc">Course Description <span class="required-star" aria-hidden="true">*</span></label>
-                        <textarea id="courseDesc" rows="4" placeholder="Concise student-facing explanation of outcomes and syllabus (min 10 characters)..." required aria-required="true"></textarea>
-                    </div>
-
-                    <div class="form-row">
+                    <!-- Step 1: Basics -->
+                    <section class="wizard-panel" data-wizard-step="1" aria-labelledby="step-heading-1">
+                        <h2 id="step-heading-1" class="form-section-title">1. Course Basics &amp; Overview</h2>
                         <div class="form-group">
-                            <label for="courseCategory">Category <span class="required-star" aria-hidden="true">*</span></label>
-                            <select id="courseCategory" required aria-required="true">
-                                <option value="Web Dev">Web Development</option>
-                                <option value="Programming">Programming</option>
-                                <option value="Data Science">Data Science</option>
-                                <option value="Mobile Dev">Mobile Development</option>
-                                <option value="Design">UI/UX Design</option>
-                                <option value="AI Tools">Artificial Intelligence</option>
-                                <option value="General">General / Foundations</option>
-                            </select>
+                            <label for="courseTitle">Course Title <span class="required-star" aria-hidden="true">*</span></label>
+                            <input type="text" id="courseTitle" placeholder="e.g. Modern TypeScript & API Engineering" required aria-required="true">
                         </div>
-                        <div class="form-group">
-                            <label for="coursePrice">Price (₹) <span class="required-star" aria-hidden="true">*</span></label>
-                            <input type="number" id="coursePrice" min="0" placeholder="e.g. 0 for Free or 1999" required aria-required="true">
-                        </div>
-                    </div>
 
-                    <div class="form-row">
                         <div class="form-group">
-                            <label for="courseInstructor">Instructor Name <span class="required-star" aria-hidden="true">*</span></label>
-                            <input type="text" id="courseInstructor" placeholder="e.g. Dr. Sarah Jenkins" required aria-required="true">
+                            <div class="label-with-meta">
+                                <label for="courseDesc">Course Description <span class="required-star" aria-hidden="true">*</span></label>
+                                <span id="courseDescCount" class="field-char-count tnum">0 chars</span>
+                            </div>
+                            <textarea id="courseDesc" rows="5" placeholder="Concise student-facing explanation of outcomes and syllabus (min 10 characters)..." required aria-required="true"></textarea>
                         </div>
-                        <div class="form-group">
-                            <label for="courseTheme">Thumbnail Style</label>
-                            <select id="courseTheme">
-                                <option value="bg-indigo">Indigo Theme</option>
-                                <option value="bg-emerald">Emerald Theme</option>
-                                <option value="bg-rose">Rose Theme</option>
-                            </select>
-                        </div>
-                    </div>
 
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="courseStatus">Status</label>
-                            <select id="courseStatus">
-                                <option value="Published">Published (Requires >= 1 usable lesson)</option>
-                                <option value="Draft">Draft (Incomplete work-in-progress allowed)</option>
-                            </select>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="courseCategory">Category <span class="required-star" aria-hidden="true">*</span></label>
+                                <select id="courseCategory" required aria-required="true">
+                                    <option value="Web Dev">Web Development</option>
+                                    <option value="Programming">Programming</option>
+                                    <option value="Data Science">Data Science</option>
+                                    <option value="Mobile Dev">Mobile Development</option>
+                                    <option value="Design">UI/UX Design</option>
+                                    <option value="AI Tools">Artificial Intelligence</option>
+                                    <option value="General">General / Foundations</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="courseInstructor">Instructor Name <span class="required-star" aria-hidden="true">*</span></label>
+                                <input type="text" id="courseInstructor" placeholder="e.g. Dr. Sarah Jenkins" required aria-required="true">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label for="courseThumbnailUrl">Cover Image URL (Optional)</label>
-                            <input type="url" id="courseThumbnailUrl" placeholder="https://.../course-cover.jpg">
-                        </div>
-                    </div>
+                    </section>
 
-                    <div id="courseThumbnailPreviewBox" class="thumb-preview-box">
-                        <img id="courseThumbnailPreviewImg" class="thumb-preview-img" alt="Course cover preview" width="320" height="180">
-                        <span id="courseThumbnailPreviewFallback" class="thumb-preview-empty">Optional custom cover preview (falls back to category SVG artwork if left empty).</span>
-                    </div>
+                    <!-- Step 2: Pricing & Media -->
+                    <section class="wizard-panel" data-wizard-step="2" aria-labelledby="step-heading-2" hidden>
+                        <h2 id="step-heading-2" class="form-section-title">2. Pricing, Status &amp; Cover Preview</h2>
+                        <div class="wizard-row-split">
+                            <div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="coursePrice">Price (₹) <span class="required-star" aria-hidden="true">*</span></label>
+                                        <input type="number" id="coursePrice" min="0" placeholder="e.g. 0 for Free or 1999" required aria-required="true">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="courseStatus">Status</label>
+                                        <select id="courseStatus">
+                                            <option value="Published">Published (Requires &gt;= 1 usable lesson)</option>
+                                            <option value="Draft">Draft (Incomplete work-in-progress allowed)</option>
+                                        </select>
+                                    </div>
+                                </div>
 
-                    <hr class="form-divider">
-                    <div class="builder-section-head">
-                        <div>
-                            <h2 class="form-section-title">Curriculum Lessons</h2>
-                            <p class="builder-section-sub">Publishing requires at least 1 module and 1 usable lesson (video URL or reading text).</p>
-                        </div>
-                        <button type="button" id="add-lesson-btn" class="btn-secondary btn-sm">+ Add Lesson</button>
-                    </div>
-                    <div id="lessons-builder-list" class="builder-list"></div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="courseTheme">Thumbnail Style</label>
+                                        <select id="courseTheme">
+                                            <option value="bg-indigo">Indigo Theme</option>
+                                            <option value="bg-emerald">Emerald Theme</option>
+                                            <option value="bg-rose">Rose Theme</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="courseThumbnailUrl">Cover Image URL (Optional)</label>
+                                        <input type="url" id="courseThumbnailUrl" placeholder="https://.../course-cover.jpg">
+                                    </div>
+                                </div>
 
-                    <hr class="form-divider">
-                    <div class="builder-section-head">
-                        <div>
-                            <h2 class="form-section-title">Final Quiz Builder</h2>
-                            <p class="builder-section-sub">Configure certification questions and passing score threshold.</p>
-                        </div>
-                        <button type="button" id="add-quiz-question-btn" class="btn-secondary btn-sm">+ Add Question</button>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="quizTitle">Quiz Title</label>
-                            <input type="text" id="quizTitle" placeholder="e.g. Bootcamp Final Assessment">
-                        </div>
-                        <div class="form-group">
-                            <label for="quizPassingScore">Passing Score (%)</label>
-                            <input type="number" id="quizPassingScore" min="10" max="100" value="40">
-                        </div>
-                    </div>
-                    <div id="quiz-builder-list" class="builder-list"></div>
+                                <div id="courseThumbnailPreviewBox" class="thumb-preview-box">
+                                    <img id="courseThumbnailPreviewImg" class="thumb-preview-img" alt="Course cover preview" width="320" height="180">
+                                    <span id="courseThumbnailPreviewFallback" class="thumb-preview-empty">Optional custom cover preview (falls back to category artwork if left empty).</span>
+                                </div>
+                            </div>
 
-                    <div class="form-actions-bar">
-                        <button type="submit" class="btn-submit" id="publish-course-btn">Publish Course</button>
-                        <button type="button" class="btn-secondary" id="save-draft-btn">Save as Draft</button>
-                        <button type="button" onclick="window.location.href='manage-courses.html'" class="btn-ghost">Cancel</button>
+                            <div class="wizard-live-preview-wrap" aria-label="Live student course card preview">
+                                <div class="wizard-preview-caption">Live Catalog Card Preview</div>
+                                <article class="wizard-preview-card" id="wizard-live-card">
+                                    <div class="wizard-preview-thumb bg-indigo" id="preview-card-thumb">
+                                        <img id="preview-card-img" alt="" hidden>
+                                        <span class="stx-pill stx-pill-neutral" id="preview-card-cat">Web Dev</span>
+                                    </div>
+                                    <div class="wizard-preview-body">
+                                        <h3 id="preview-card-title">Course Title</h3>
+                                        <p id="preview-card-desc">Your course overview will appear here in the student catalog.</p>
+                                        <div class="wizard-preview-meta">
+                                            <span id="preview-card-instructor">Instructor</span>
+                                            <strong id="preview-card-price" class="tnum">Free</strong>
+                                        </div>
+                                        <span class="stx-pill stx-pill-warn" id="preview-card-status">Curriculum Pending</span>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Step 3: Curriculum -->
+                    <section class="wizard-panel" data-wizard-step="3" aria-labelledby="step-heading-3" hidden>
+                        <div class="builder-section-head">
+                            <div>
+                                <h2 id="step-heading-3" class="form-section-title">3. Curriculum Lessons</h2>
+                                <p class="builder-section-sub">Publishing requires at least 1 module and 1 usable lesson (video URL or reading text). Click any lesson header to expand or collapse.</p>
+                            </div>
+                            <div class="builder-head-actions">
+                                <span id="curriculum-count-pill" class="stx-pill stx-pill-neutral tnum">0 lessons · 0 usable</span>
+                                <button type="button" id="add-lesson-btn" class="btn-secondary btn-sm">+ Add Lesson</button>
+                            </div>
+                        </div>
+                        <div id="lessons-builder-list" class="builder-list"></div>
+                    </section>
+
+                    <!-- Step 4: Quiz & Publish -->
+                    <section class="wizard-panel" data-wizard-step="4" aria-labelledby="step-heading-4" hidden>
+                        <div class="builder-section-head">
+                            <div>
+                                <h2 id="step-heading-4" class="form-section-title">4. Final Quiz &amp; Publish Review</h2>
+                                <p class="builder-section-sub">Configure certification questions, optional explanations shown after grading, and verify readiness below.</p>
+                            </div>
+                            <button type="button" id="add-quiz-question-btn" class="btn-secondary btn-sm">+ Add Question</button>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="quizTitle">Quiz Title</label>
+                                <input type="text" id="quizTitle" placeholder="e.g. Bootcamp Final Assessment">
+                            </div>
+                            <div class="form-group">
+                                <label for="quizPassingScore">Passing Score (%)</label>
+                                <input type="number" id="quizPassingScore" min="10" max="100" value="40">
+                            </div>
+                        </div>
+                        <div id="quiz-builder-list" class="builder-list"></div>
+
+                        <div class="wizard-checklist-card" id="wizard-readiness-box">
+                            <h3 class="wizard-checklist-title">Publish Readiness Checklist</h3>
+                            <ul id="wizard-readiness-list" class="wizard-checklist"></ul>
+                        </div>
+                    </section>
+
+                    <div class="wizard-nav-bar">
+                        <div class="wizard-nav-left">
+                            <button type="button" class="btn-secondary btn-sm" id="wizard-prev-btn" hidden>← Previous</button>
+                            <span id="wizard-step-status" class="wizard-step-status tnum">Step 1 of 4</span>
+                        </div>
+                        <div class="wizard-nav-right">
+                            <button type="button" class="btn-secondary" id="save-draft-btn">Save as Draft</button>
+                            <button type="button" class="btn-primary" id="wizard-next-btn">Next Step →</button>
+                            <button type="submit" class="btn-submit" id="publish-course-btn" hidden>Publish Course</button>
+                            <button type="button" onclick="window.location.href='manage-courses.html'" class="btn-ghost">Cancel</button>
+                        </div>
                     </div>
                 </form>
             </div>

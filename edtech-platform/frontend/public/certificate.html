@@ -58,9 +58,16 @@
                     <div id="cert-qr-box" class="cert-qr">QR</div>
                 </div>
                 <div class="cert-id-footer tnum">
-                    ID: <span id="cert-id-text">CERT-XXXXXXXX</span>
+                    <span>Issued: <strong id="cert-issue-date">—</strong></span>
+                    <span>ID: <span id="cert-id-text">CERT-XXXXXXXX</span></span>
                 </div>
             </div>
+        </div>
+
+        <div id="cert-verify-bar" class="cert-verify-bar cert-no-print" hidden>
+            <span id="cert-verify-url-text" class="cert-verify-url-text"></span>
+            <button id="copy-verify-url-btn" class="btn-secondary btn-sm btn-rect" type="button">Copy Verify Link</button>
+            <a id="open-verify-link" href="verify-certificate.html" class="btn-secondary btn-sm btn-rect" target="_blank" rel="noopener noreferrer">Verify Publicly</a>
         </div>
 
         <div class="cert-actions-row cert-no-print">

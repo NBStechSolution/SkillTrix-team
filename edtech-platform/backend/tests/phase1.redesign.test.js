@@ -623,3 +623,101 @@ test('Deep audit fixes: dashboard progress pct calc, captured/paid revenue, quiz
     assert.ok(fs.readFileSync(path.join(EDTECH_ROOT, 'admin-panel/manage-courses.html'), 'utf8').includes('colspan="7" class="table-error-cell"'));
     assert.ok(fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/pages/certificates/certificate-verify.js'), 'utf8').includes('params.get("certId")'));
 });
+
+test('Upgrades bundle: 4-step wizard, player pro & timestamp notes, quiz jump palette & explanations, certificate verify bar', async () => {
+    const { pathToFileURL } = require('node:url');
+
+    // 1) Timestamp note helpers
+    const helperUrl = pathToFileURL(path.join(EDTECH_ROOT, 'frontend/pages/courses/player-helpers.js')).href;
+    const { formatTimestampTag, extractNoteTimestamps } = await import(helperUrl);
+    assert.equal(formatTimestampTag(0), '[00:00]');
+    assert.equal(formatTimestampTag(134.9), '[02:14]');
+    assert.equal(formatTimestampTag(3725), '[1:02:05]');
+    const parsed = extractNoteTimestamps('Recap [05:10], intro [00:45], invalid [12:99], dup [05:10], deep [1:02:05]');
+    assert.deepEqual(parsed, [
+        { tag: '[00:45]', seconds: 45 },
+        { tag: '[05:10]', seconds: 310 },
+        { tag: '[1:02:05]', seconds: 3725 },
+    ]);
+
+    // 2) Quiz explanation stored on upsert, stripped on /questions, returned in /submit questionReview
+    const db = createMockFirestore();
+    await db.collection('courses').doc('c_quiz_up').set({
+        id: 'c_quiz_up',
+        title: 'API Design Upgrade',
+        description: 'Testing upgraded quiz review and explanations.',
+        category: 'Web Dev',
+        instructor: 'SkillTrix Faculty',
+        price: 0,
+        status: 'Published',
+        modules: [{ title: 'M1', lessons: [{ id: 'l1', title: 'Intro', type: 'article', summary: 'Overview lesson body text.' }] }],
+    });
+    await db.collection('students').doc('adm_q').set({ uid: 'adm_q', name: 'Quiz Admin', email: 'aq@skilltrix.test', role: 'admin' });
+    await db.collection('students').doc('stu_q').set({ uid: 'stu_q', name: 'Quiz Student', email: 'sq@skilltrix.test', role: 'student', enrolledCourses: ['c_quiz_up'] });
+    const auth = createMockAuth({
+        'tok-adm-q': { uid: 'adm_q', email: 'aq@skilltrix.test', role: 'admin', admin: true },
+        'tok-stu-q': { uid: 'stu_q', email: 'sq@skilltrix.test', role: 'student' },
+    });
+    const { server, baseUrl } = await startIsolatedServer({ db, auth });
+    try {
+        const upRes = await fetch(`${baseUrl}/api/quizzes/c_quiz_up`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-adm-q' },
+            body: JSON.stringify({
+                title: 'Upgrade Quiz',
+                passingScore: 50,
+                questions: [
+                    { id: 'q1', question: 'Created HTTP status?', options: ['200', '201', '404'], correctIndex: 1, explanation: '201 Created signals a newly persisted resource.' },
+                    { id: 'q2', question: 'Idempotent read method?', options: ['GET', 'POST'], correctIndex: 0, explanation: 'GET requests should not mutate server state.' },
+                ],
+            }),
+        });
+        assert.equal(upRes.status, 200);
+
+        const qGetRes = await fetch(`${baseUrl}/api/quizzes/c_quiz_up/questions`, {
+            headers: { Authorization: 'Bearer tok-stu-q' },
+        });
+        assert.equal(qGetRes.status, 200);
+        const qGetBody = await qGetRes.json();
+        assert.equal(qGetBody.data.questions[0].correctIndex, undefined);
+        assert.equal(qGetBody.data.questions[0].explanation, undefined);
+
+        const subRes = await fetch(`${baseUrl}/api/quizzes/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-stu-q' },
+            body: JSON.stringify({ courseId: 'c_quiz_up', answers: { q1: 1, q2: 1 } }),
+        });
+        assert.equal(subRes.status, 200);
+        const subBody = await subRes.json();
+        assert.equal(subBody.data.score, 50);
+        assert.equal(subBody.data.passed, true);
+        assert.equal(Array.isArray(subBody.data.questionReview), true);
+        assert.equal(subBody.data.questionReview.length, 2);
+        assert.equal(subBody.data.questionReview[0].isCorrect, true);
+        assert.equal(subBody.data.questionReview[0].explanation, '201 Created signals a newly persisted resource.');
+        assert.equal(subBody.data.questionReview[1].isCorrect, false);
+        assert.equal(subBody.data.questionReview[1].selectedIndex, 1);
+        assert.equal(subBody.data.questionReview[1].correctIndex, 0);
+    } finally {
+        await stopIsolatedServer(server);
+    }
+
+    // 3) Structural checks for new wizard, player pro, quiz palette, and certificate polish
+    const addCourseHtml = fs.readFileSync(path.join(EDTECH_ROOT, 'admin-panel/add-course.html'), 'utf8');
+    const addCourseJs = fs.readFileSync(path.join(EDTECH_ROOT, 'admin-panel/admin-js/add-course.js'), 'utf8');
+    const courseDetailsHtml = fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/public/course-details.html'), 'utf8');
+    const quizHtml = fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/public/quiz.html'), 'utf8');
+    const quizResultHtml = fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/public/quiz-result.html'), 'utf8');
+    const certHtml = fs.readFileSync(path.join(EDTECH_ROOT, 'frontend/public/certificate.html'), 'utf8');
+
+    for (const step of ['data-wizard-step="1"', 'data-wizard-step="2"', 'data-wizard-step="3"', 'data-wizard-step="4"', 'wizard-live-card', 'wizard-readiness-list']) {
+        assert.ok(addCourseHtml.includes(step), `Missing wizard marker: ${step}`);
+    }
+    assert.ok(addCourseJs.includes('for="${uid}_exp"') && addCourseJs.includes('id="${uid}_exp"'));
+    for (const hook of ['pip-toggle-btn', 'theater-toggle-btn', 'autoplay-next-toggle', 'pin-timestamp-btn', 'note-timestamp-chips', 'player-workspace-tabs']) {
+        assert.ok(courseDetailsHtml.includes(hook), `Missing player hook: ${hook}`);
+    }
+    assert.ok(quizHtml.includes('id="quiz-palette"') && quizHtml.includes('id="quiz-mark-review-btn"'));
+    assert.ok(quizResultHtml.includes('id="quiz-review-section"') && quizResultHtml.includes('id="quiz-review-list"'));
+    assert.ok(certHtml.includes('id="cert-issue-date"') && certHtml.includes('id="copy-verify-url-btn"'));
+});

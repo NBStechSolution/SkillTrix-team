@@ -1,4 +1,4 @@
-import { apiRequest, requireAuth } from "../../scripts/api.js";
+import { apiRequest, requireAuth, escapeHtml } from "../../scripts/api.js";
 import { showToast, flashToast } from "../../components/toast.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -88,5 +88,36 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
             });
         }
+    }
+
+    // Detailed Answer Review (populated when submitted in this session)
+    const reviewSection = document.getElementById("quiz-review-section");
+    const reviewList = document.getElementById("quiz-review-list");
+    const reviewPill = document.getElementById("quiz-review-pill");
+    const reviewItems = Array.isArray(result.questionReview) ? result.questionReview : [];
+    if (reviewSection && reviewList && reviewItems.length > 0) {
+        reviewSection.hidden = false;
+        const okCount = reviewItems.filter((item) => item.isCorrect).length;
+        if (reviewPill) reviewPill.textContent = `${okCount}/${reviewItems.length} Correct`;
+        reviewList.innerHTML = reviewItems.map((item, idx) => {
+            const opts = Array.isArray(item.options) ? item.options : [];
+            const selectedText = item.selectedIndex !== null && opts[item.selectedIndex] !== undefined
+                ? opts[item.selectedIndex]
+                : "Not answered";
+            const correctText = opts[item.correctIndex] !== undefined ? opts[item.correctIndex] : "—";
+            const badgeClass = item.isCorrect ? "stx-pill-success" : "stx-pill-danger";
+            const badgeLabel = item.isCorrect ? "Correct" : (item.selectedIndex === null ? "Skipped" : "Incorrect");
+            return `
+                <article class="quiz-review-item ${item.isCorrect ? "is-correct" : "is-wrong"}">
+                    <div class="quiz-review-top">
+                        <strong>Q${idx + 1}. ${escapeHtml(item.question || "")}</strong>
+                        <span class="stx-pill ${badgeClass}">${badgeLabel}</span>
+                    </div>
+                    <p class="quiz-review-answer"><span>Your answer:</span> <strong>${escapeHtml(selectedText)}</strong></p>
+                    ${item.isCorrect ? "" : `<p class="quiz-review-answer is-key"><span>Correct answer:</span> <strong>${escapeHtml(correctText)}</strong></p>`}
+                    ${item.explanation ? `<p class="quiz-review-explanation">${escapeHtml(item.explanation)}</p>` : ""}
+                </article>
+            `;
+        }).join("");
     }
 });

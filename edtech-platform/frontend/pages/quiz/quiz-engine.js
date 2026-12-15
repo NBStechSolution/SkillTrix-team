@@ -16,10 +16,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     const progressBarEl = document.getElementById("quiz-progress-bar");
     const prevBtn = document.getElementById("quiz-prev-btn");
     const nextBtn = document.getElementById("quiz-next-btn");
+    const paletteEl = document.getElementById("quiz-palette");
+    const statusSummaryEl = document.getElementById("quiz-status-summary");
+    const markReviewBtn = document.getElementById("quiz-mark-review-btn");
 
     let quizData = null;
     let currentIndex = 0;
     const answers = {};
+    const markedForReview = new Set();
 
     try {
         const res = await apiRequest(`/api/quizzes/${encodeURIComponent(courseId)}/questions`);
@@ -35,6 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         if (prevBtn) prevBtn.style.display = "none";
         if (nextBtn) nextBtn.style.display = "none";
+        document.querySelector(".quiz-palette-bar")?.setAttribute("hidden", "true");
         return;
     }
 
@@ -48,7 +53,50 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         if (prevBtn) prevBtn.style.display = "none";
         if (nextBtn) nextBtn.style.display = "none";
+        document.querySelector(".quiz-palette-bar")?.setAttribute("hidden", "true");
         return;
+    }
+
+    function renderPalette() {
+        const answeredCount = questions.filter((q) => answers[q.id] !== undefined).length;
+        if (statusSummaryEl) {
+            const markedNote = markedForReview.size > 0 ? ` · ${markedForReview.size} marked` : "";
+            statusSummaryEl.textContent = `Answered ${answeredCount} / ${questions.length}${markedNote}`;
+        }
+        if (markReviewBtn) {
+            const activeQ = questions[currentIndex];
+            const isMarked = Boolean(activeQ && markedForReview.has(activeQ.id));
+            markReviewBtn.setAttribute("aria-pressed", String(isMarked));
+            markReviewBtn.classList.toggle("is-marked-active", isMarked);
+            markReviewBtn.textContent = isMarked ? "Marked ✓" : "Mark for Review";
+        }
+        if (!paletteEl) return;
+        paletteEl.innerHTML = "";
+        questions.forEach((q, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const isCurrent = idx === currentIndex;
+            const isAnswered = answers[q.id] !== undefined;
+            const isMarked = markedForReview.has(q.id);
+            const classes = ["quiz-palette-btn", "tnum"];
+            if (isCurrent) classes.push("is-current");
+            if (isAnswered) classes.push("is-answered");
+            if (isMarked) classes.push("is-marked");
+            btn.className = classes.join(" ");
+            btn.textContent = String(idx + 1);
+            const stateBits = [
+                isCurrent ? "current" : null,
+                isAnswered ? "answered" : "unanswered",
+                isMarked ? "marked for review" : null,
+            ].filter(Boolean).join(", ");
+            btn.setAttribute("aria-label", `Question ${idx + 1}: ${stateBits}`);
+            if (isCurrent) btn.setAttribute("aria-current", "true");
+            btn.addEventListener("click", () => {
+                currentIndex = idx;
+                renderCurrentQuestion();
+            });
+            paletteEl.appendChild(btn);
+        });
     }
 
     function renderCurrentQuestion() {
@@ -61,6 +109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             answers[q.id],
             (selectedIdx) => {
                 answers[q.id] = selectedIdx;
+                renderPalette();
             }
         );
         questionMount.appendChild(card);
@@ -79,7 +128,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (nextBtn) {
             nextBtn.textContent = currentIndex === questions.length - 1 ? "Submit Quiz" : "Next Question →";
         }
+        renderPalette();
     }
+
+    markReviewBtn?.addEventListener("click", () => {
+        const activeQ = questions[currentIndex];
+        if (!activeQ) return;
+        if (markedForReview.has(activeQ.id)) markedForReview.delete(activeQ.id);
+        else markedForReview.add(activeQ.id);
+        renderPalette();
+    });
 
     if (prevBtn) {
         prevBtn.addEventListener("click", () => {
@@ -92,14 +150,19 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (nextBtn) {
         nextBtn.addEventListener("click", async () => {
-            const currentQ = questions[currentIndex];
-            if (answers[currentQ.id] === undefined) {
-                showToast("Please select an answer before continuing.", { type: "warning" });
+            if (currentIndex < questions.length - 1) {
+                currentIndex += 1;
+                renderCurrentQuestion();
                 return;
             }
 
-            if (currentIndex < questions.length - 1) {
-                currentIndex += 1;
+            const missingIdx = [];
+            questions.forEach((q, idx) => {
+                if (answers[q.id] === undefined) missingIdx.push(idx + 1);
+            });
+            if (missingIdx.length > 0) {
+                showToast(`Please answer question(s): ${missingIdx.join(", ")} before submitting.`, { type: "warning" });
+                currentIndex = missingIdx[0] - 1;
                 renderCurrentQuestion();
                 return;
             }

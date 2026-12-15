@@ -46,8 +46,14 @@
                         <option value="1.5">1.5x</option>
                         <option value="2">2.0x</option>
                     </select>
+                    <button type="button" id="pip-toggle-btn" class="btn-secondary btn-sm btn-rect" title="Picture-in-Picture" hidden>PiP</button>
+                    <button type="button" id="theater-toggle-btn" class="btn-secondary btn-sm btn-rect" aria-pressed="false" title="Toggle Theater Mode (T)">Theater</button>
+                    <label class="player-autoplay-label" for="autoplay-next-toggle">
+                        <input type="checkbox" id="autoplay-next-toggle" checked>
+                        <span>Auto-next</span>
+                    </label>
                 </div>
-                <span class="player-shortcut-hint">Shortcuts: Space (Play/Pause) · ← / → (±10s)</span>
+                <span class="player-shortcut-hint">Space (Play) · ←/→ (±10s) · F (Full) · M (Mute) · T (Theater)</span>
             </div>
 
             <div id="player-status-msg" class="player-status-text"></div>
@@ -58,62 +64,88 @@
                     <span id="course-progress-pct" class="stx-pill stx-pill-brand tnum"></span>
                 </div>
                 <div id="course-preview-meta" class="preview-hero-meta"></div>
-                <p id="player-course-desc" class="player-desc-text"></p>
-                <div id="course-outcomes-box" class="preview-outcomes-card" hidden></div>
-                <p id="lesson-summary-text" class="player-lesson-summary"></p>
-                <div class="player-actions-row">
-                    <button type="button" id="mark-complete-btn" class="btn-primary btn-rect btn-sm" disabled>Mark as Completed</button>
-                    <button type="button" id="download-notes-btn" class="btn-secondary btn-rect btn-sm" disabled>Download Study Notes</button>
+            </div>
+
+            <div class="workspace-tabs" id="player-workspace-tabs" role="tablist" aria-label="Course workspace sections" hidden>
+                <button type="button" role="tab" id="tab-overview" class="workspace-tab-btn is-active" aria-selected="true" aria-controls="panel-overview" data-tab-target="overview">Overview</button>
+                <button type="button" role="tab" id="tab-notes" class="workspace-tab-btn" aria-selected="false" aria-controls="panel-notes" data-tab-target="notes">Notes &amp; Focus</button>
+                <button type="button" role="tab" id="tab-assignments" class="workspace-tab-btn" aria-selected="false" aria-controls="panel-assignments" data-tab-target="assignments">Assignments <span id="assignments-tab-count" class="workspace-tab-badge tnum" hidden>0</span></button>
+                <button type="button" role="tab" id="tab-reviews" class="workspace-tab-btn" aria-selected="false" aria-controls="panel-reviews" data-tab-target="reviews">Reviews <span id="reviews-tab-count" class="workspace-tab-badge tnum" hidden>0</span></button>
+            </div>
+
+            <div id="panel-overview" class="workspace-tab-panel" role="tabpanel" aria-labelledby="tab-overview">
+                <div class="course-details">
+                    <p id="player-course-desc" class="player-desc-text"></p>
+                    <div id="course-outcomes-box" class="preview-outcomes-card" hidden></div>
+                    <p id="lesson-summary-text" class="player-lesson-summary"></p>
+                    <div class="player-actions-row">
+                        <button type="button" id="mark-complete-btn" class="btn-primary btn-rect btn-sm" disabled>Mark as Completed</button>
+                        <button type="button" id="download-notes-btn" class="btn-secondary btn-rect btn-sm" disabled>Download Study Notes</button>
+                    </div>
                 </div>
             </div>
 
-            <div class="player-widgets-grid">
-                <div class="pomodoro-box">
-                    <span class="stx-pill stx-pill-brand pomodoro-pill">Focus Timer</span>
-                    <div id="pomodoro-display" class="tnum pomodoro-timer">25:00</div>
-                    <div class="pomodoro-actions">
-                        <button type="button" id="pomodoro-start" class="btn-primary btn-sm btn-rect">Start</button>
-                        <button type="button" id="pomodoro-reset" class="btn-secondary btn-sm btn-rect">Reset</button>
+            <div id="panel-notes" class="workspace-tab-panel" role="tabpanel" aria-labelledby="tab-notes">
+                <div class="player-widgets-grid">
+                    <div class="pomodoro-box">
+                        <span class="stx-pill stx-pill-brand pomodoro-pill">Focus Timer</span>
+                        <div id="pomodoro-display" class="tnum pomodoro-timer">25:00</div>
+                        <div class="pomodoro-actions">
+                            <button type="button" id="pomodoro-start" class="btn-primary btn-sm btn-rect">Start</button>
+                            <button type="button" id="pomodoro-reset" class="btn-secondary btn-sm btn-rect">Reset</button>
+                        </div>
                     </div>
-                </div>
 
-                <div class="notes-box">
-                    <div class="notes-header">
-                        <h3>Personal Cloud Notes</h3>
-                        <span class="stx-pill stx-pill-success">Synced</span>
+                    <div class="notes-box">
+                        <div class="notes-header">
+                            <h3>Personal Cloud Notes</h3>
+                            <span class="stx-pill stx-pill-success">Synced</span>
+                        </div>
+                        <textarea id="student-notes" class="notes-textarea" placeholder="Jot down takeaways or click Pin Current Time to link a video second..."></textarea>
+                        <div id="note-timestamp-chips" class="note-ts-chips" aria-label="Jump to saved note timestamps"></div>
+                        <div class="notes-actions-row">
+                            <button type="button" id="pin-timestamp-btn" class="btn-secondary btn-sm btn-rect">+ Pin Current Time</button>
+                            <button type="button" id="save-notes-btn" class="btn-primary btn-sm btn-rect">Save Notes</button>
+                        </div>
                     </div>
-                    <textarea id="student-notes" class="notes-textarea" placeholder="Jot down code patterns or timestamps..."></textarea>
-                    <button type="button" id="save-notes-btn" class="btn-secondary btn-sm btn-rect btn-block notes-save-btn">Save Notes</button>
                 </div>
             </div>
 
             <!-- Assignments Section (visible to enrolled students) -->
-            <div class="course-reviews-card" id="course-assignments-section" style="display: none;">
-                <div class="notes-header">
-                    <h3>Course Assignments</h3>
-                    <span class="stx-pill stx-pill-brand" id="assignments-count-pill">0 Tasks</span>
+            <div id="panel-assignments" class="workspace-tab-panel" role="tabpanel" aria-labelledby="tab-assignments">
+                <div class="course-reviews-card" id="course-assignments-section" style="display: none;">
+                    <div class="notes-header">
+                        <h3>Course Assignments</h3>
+                        <span class="stx-pill stx-pill-brand" id="assignments-count-pill">0 Tasks</span>
+                    </div>
+                    <div id="course-assignments-list" class="builder-list"></div>
                 </div>
-                <div id="course-assignments-list" class="builder-list"></div>
+                <div id="assignments-empty-tab-msg" class="stx-empty-state" hidden>
+                    <strong>No assignments yet</strong>
+                    <p class="stx-body-sm">Your instructor has not posted assignments for this course yet.</p>
+                </div>
             </div>
 
             <!-- Reviews Section -->
-            <div class="course-reviews-card">
-                <h3>Student Reviews</h3>
-                <div id="course-reviews-list" class="course-reviews-list-wrap"></div>
-                <form id="course-review-form" class="review-form-grid">
-                    <div class="review-rating-row">
-                        <label for="review-rating" class="review-rating-label">Your Rating:</label>
-                        <select id="review-rating" class="review-select">
-                            <option value="5">5 Stars - Excellent</option>
-                            <option value="4">4 Stars - Very Good</option>
-                            <option value="3">3 Stars - Good</option>
-                            <option value="2">2 Stars - Fair</option>
-                            <option value="1">1 Star - Needs Work</option>
-                        </select>
-                    </div>
-                    <textarea id="review-comment" class="review-textarea" rows="3" placeholder="Share helpful feedback for future students..." required></textarea>
-                    <button type="submit" class="btn-primary btn-sm btn-rect review-submit-btn">Submit Review</button>
-                </form>
+            <div id="panel-reviews" class="workspace-tab-panel" role="tabpanel" aria-labelledby="tab-reviews">
+                <div class="course-reviews-card">
+                    <h3>Student Reviews</h3>
+                    <div id="course-reviews-list" class="course-reviews-list-wrap"></div>
+                    <form id="course-review-form" class="review-form-grid">
+                        <div class="review-rating-row">
+                            <label for="review-rating" class="review-rating-label">Your Rating:</label>
+                            <select id="review-rating" class="review-select">
+                                <option value="5">5 Stars - Excellent</option>
+                                <option value="4">4 Stars - Very Good</option>
+                                <option value="3">3 Stars - Good</option>
+                                <option value="2">2 Stars - Fair</option>
+                                <option value="1">1 Star - Needs Work</option>
+                            </select>
+                        </div>
+                        <textarea id="review-comment" class="review-textarea" rows="3" placeholder="Share helpful feedback for future students..." required></textarea>
+                        <button type="submit" class="btn-primary btn-sm btn-rect review-submit-btn">Submit Review</button>
+                    </form>
+                </div>
             </div>
         </div>
 

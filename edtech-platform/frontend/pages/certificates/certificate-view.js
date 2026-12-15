@@ -1,6 +1,20 @@
 import { apiRequest, getApiBaseUrl, getIdToken, requireAuth, escapeHtml } from "../../scripts/api.js";
 import { showToast } from "../../components/toast.js";
 
+function formatCertDate(raw) {
+    if (!raw) return "—";
+    let d = null;
+    if (typeof raw === "object" && typeof raw._seconds === "number") {
+        d = new Date(raw._seconds * 1000);
+    } else if (typeof raw === "object" && typeof raw.seconds === "number") {
+        d = new Date(raw.seconds * 1000);
+    } else {
+        d = new Date(raw);
+    }
+    if (!d || Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export async function initCertificatePage() {
     const user = await requireAuth();
     if (!user) return;
@@ -15,6 +29,12 @@ export async function initCertificatePage() {
     const downloadBtn = document.getElementById("download-pdf-btn");
     const printBtn = document.getElementById("print-cert-btn");
     const shareBtn = document.getElementById("share-linkedin-btn");
+    const verifyBar = document.getElementById("cert-verify-bar");
+    const verifyUrlText = document.getElementById("cert-verify-url-text");
+    const copyVerifyBtn = document.getElementById("copy-verify-url-btn");
+    const openVerifyLink = document.getElementById("open-verify-link");
+    const issueDateEl = document.getElementById("cert-issue-date");
+    let activeVerifyUrl = "";
 
     let certificates = [];
     try {
@@ -50,6 +70,9 @@ export async function initCertificatePage() {
         document.getElementById("cert-course-name").textContent = cert.courseName || "Course";
         document.getElementById("cert-grade").textContent = `${cert.score}% (${cert.rank} Rank)`;
         document.getElementById("cert-id-text").textContent = cert.certificateId;
+        if (issueDateEl) {
+            issueDateEl.textContent = formatCertDate(cert.unlockedAt || cert.issuedAt || cert.updatedAt || cert.createdAt);
+        }
         const signEl = document.getElementById("cert-instructor-sign");
         if (signEl) signEl.textContent = cert.instructor || "SkillTrix Faculty";
 
@@ -69,11 +92,22 @@ export async function initCertificatePage() {
 
         if (statusBanner) {
             if (cert.status === "unlocked") {
-                statusBanner.textContent = "Certificate Unlocked & Verifiable";
+                statusBanner.textContent = "Verified & Ready to Share";
                 statusBanner.className = "stx-pill-success cert-status-banner";
             } else {
                 statusBanner.textContent = "Pending Admin Approval — PDF download & QR verification unlock once approved.";
                 statusBanner.className = "stx-pill-warn cert-status-banner";
+            }
+        }
+
+        activeVerifyUrl = cert.verificationUrl || `${window.location.origin}/frontend/public/verify-certificate.html?id=${encodeURIComponent(cert.certificateId)}`;
+        if (verifyBar) {
+            if (cert.status === "unlocked") {
+                verifyBar.hidden = false;
+                if (verifyUrlText) verifyUrlText.textContent = activeVerifyUrl;
+                if (openVerifyLink) openVerifyLink.href = activeVerifyUrl;
+            } else {
+                verifyBar.hidden = true;
             }
         }
 
@@ -83,8 +117,7 @@ export async function initCertificatePage() {
         }
         if (shareBtn) {
             if (cert.status === "unlocked") {
-                const verifyUrl = cert.verificationUrl || `${window.location.origin}/frontend/public/verify-certificate.html?id=${encodeURIComponent(cert.certificateId)}`;
-                shareBtn.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(verifyUrl)}`;
+                shareBtn.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(activeVerifyUrl)}`;
                 shareBtn.target = "_blank";
                 shareBtn.rel = "noopener noreferrer";
                 shareBtn.style.display = "inline-flex";
@@ -93,6 +126,20 @@ export async function initCertificatePage() {
             }
         }
     }
+
+    copyVerifyBtn?.addEventListener("click", async () => {
+        if (!activeVerifyUrl) return;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(activeVerifyUrl);
+                showToast("Verification URL copied to clipboard!", { type: "success" });
+            } else {
+                showToast("Copy this link: " + activeVerifyUrl, { type: "info" });
+            }
+        } catch (_) {
+            showToast("Could not copy automatically. Select the URL manually.", { type: "warning" });
+        }
+    });
 
     if (selectorEl) {
         selectorEl.addEventListener("change", () => {

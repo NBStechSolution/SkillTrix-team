@@ -1,6 +1,6 @@
 import { apiRequest, escapeHtml, getCachedUser, waitForAuthUser, bindLogoutButtons } from "../../scripts/api.js";
 import { fetchCourseProgress, saveLessonProgress, fetchCourseNotes, saveCourseNotes } from "./course-progress.js";
-import { createLessonPlayerController, shouldSaveProgress } from "./player-helpers.js";
+import { createLessonPlayerController, shouldSaveProgress, formatTimestampTag, extractNoteTimestamps, validateResumeTimestamp } from "./player-helpers.js";
 import { renderReviewCard } from "../../components/review-card.js";
 
 function cleanOverviewDescription(raw) {
@@ -156,6 +156,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                 reviewsListEl.innerHTML = '<p style="color:var(--text-muted);">No student reviews yet.</p>';
                 return;
             }
+            const revBadge = document.getElementById("reviews-tab-count");
+            if (revBadge) {
+                revBadge.textContent = String(items.length);
+                revBadge.hidden = false;
+            }
             items.forEach((r) => reviewsListEl.appendChild(renderReviewCard(r)));
         } catch (_) {}
     }
@@ -228,6 +233,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.querySelector(".player-toolbar")?.setAttribute("hidden", "true");
         document.querySelector(".player-actions-row")?.setAttribute("hidden", "true");
         document.querySelector(".player-widgets-grid")?.setAttribute("hidden", "true");
+        document.getElementById("player-workspace-tabs")?.setAttribute("hidden", "true");
+        document.getElementById("panel-notes")?.setAttribute("hidden", "true");
+        document.getElementById("panel-assignments")?.setAttribute("hidden", "true");
         if (reviewForm) reviewForm.setAttribute("hidden", "true");
         if (quizBtn) quizBtn.style.display = "none";
         if (quizHint) {
@@ -431,6 +439,73 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    const pipBtn = document.getElementById("pip-toggle-btn");
+    const theaterBtn = document.getElementById("theater-toggle-btn");
+    const autoplayToggle = document.getElementById("autoplay-next-toggle");
+    const playerLayoutEl = document.querySelector(".player-layout");
+    let autoplayTimer = null;
+
+    // Workspace Tabs for Enrolled Students
+    const tabsBar = document.getElementById("player-workspace-tabs");
+    const tabButtons = Array.from(document.querySelectorAll(".workspace-tab-btn[data-tab-target]"));
+    const tabPanels = {
+        overview: document.getElementById("panel-overview"),
+        notes: document.getElementById("panel-notes"),
+        assignments: document.getElementById("panel-assignments"),
+        reviews: document.getElementById("panel-reviews"),
+    };
+    function activateWorkspaceTab(name) {
+        tabButtons.forEach((btn) => {
+            const active = btn.dataset.tabTarget === name;
+            btn.classList.toggle("is-active", active);
+            btn.setAttribute("aria-selected", String(active));
+        });
+        Object.entries(tabPanels).forEach(([key, el]) => {
+            if (el) el.hidden = key !== name;
+        });
+    }
+    if (tabsBar && tabButtons.length > 0) {
+        tabsBar.hidden = false;
+        tabButtons.forEach((btn) => {
+            btn.addEventListener("click", () => activateWorkspaceTab(btn.dataset.tabTarget));
+        });
+        activateWorkspaceTab("overview");
+    }
+
+    function toggleTheaterMode() {
+        if (!playerLayoutEl || !theaterBtn) return;
+        const active = playerLayoutEl.classList.toggle("is-theater");
+        theaterBtn.setAttribute("aria-pressed", String(active));
+        theaterBtn.textContent = active ? "Exit Theater" : "Theater";
+    }
+    theaterBtn?.addEventListener("click", toggleTheaterMode);
+
+    if (pipBtn && videoEl && document.pictureInPictureEnabled && typeof videoEl.requestPictureInPicture === "function") {
+        pipBtn.hidden = false;
+        pipBtn.addEventListener("click", async () => {
+            try {
+                if (document.pictureInPictureElement) {
+                    await document.exitPictureInPicture();
+                } else {
+                    await videoEl.requestPictureInPicture();
+                }
+            } catch (_) {
+                setPlayerStatus("Picture-in-Picture is unavailable until the video loads.");
+            }
+        });
+    }
+
+    if (autoplayToggle) {
+        autoplayToggle.checked = localStorage.getItem("stx_autoplay_next") !== "false";
+        autoplayToggle.addEventListener("change", () => {
+            localStorage.setItem("stx_autoplay_next", autoplayToggle.checked ? "true" : "false");
+            if (!autoplayToggle.checked && autoplayTimer) {
+                clearTimeout(autoplayTimer);
+                autoplayTimer = null;
+            }
+        });
+    }
+
     if (speedSelect && videoEl) {
         speedSelect.addEventListener("change", () => {
             videoEl.playbackRate = Number(speedSelect.value || 1);
@@ -457,6 +532,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!videoEl || !activeLesson) return;
         const tag = document.activeElement?.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        const lowerKey = String(e.key || "").toLowerCase();
         if (e.code === "Space") {
             e.preventDefault();
             if (videoEl.paused) videoEl.play?.();
@@ -466,10 +542,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else if (e.key === "ArrowRight") {
             const maxDur = Number.isFinite(videoEl.duration) ? videoEl.duration : (videoEl.currentTime || 0) + 10;
             videoEl.currentTime = Math.min(maxDur, (videoEl.currentTime || 0) + 10);
+        } else if (lowerKey === "m") {
+            videoEl.muted = !videoEl.muted;
+            setPlayerStatus(videoEl.muted ? "Audio muted" : "Audio unmuted");
+        } else if (lowerKey === "t") {
+            toggleTheaterMode();
+        } else if (lowerKey === "f") {
+            if (document.fullscreenElement) document.exitFullscreen?.();
+            else videoEl.requestFullscreen?.().catch(() => {});
         }
     });
 
     function selectLesson(lesson, resumeTimestamp = 0) {
+        if (autoplayTimer) {
+            clearTimeout(autoplayTimer);
+            autoplayTimer = null;
+        }
         activeLesson = lesson;
         if (lessonSummaryEl) {
             lessonSummaryEl.textContent = lesson.summary || course.description;
@@ -564,13 +652,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         videoEl.addEventListener("ended", () => {
             if (!activeLesson) return;
+            const finishedLessonId = activeLesson.id;
             persistProgress({
-                completedLessonId: activeLesson.id,
-                lastLessonId: activeLesson.id,
+                completedLessonId: finishedLessonId,
+                lastLessonId: finishedLessonId,
                 timestamp: 0,
             }, { force: true }).then(() => {
                 renderCurriculum();
                 updateCompletionUI();
+                const idx = allLessons.findIndex((l) => l.id === finishedLessonId);
+                if (autoplayToggle?.checked && idx >= 0 && idx < allLessons.length - 1) {
+                    const nextItem = allLessons[idx + 1];
+                    setPlayerStatus(`Lesson completed! Playing "${nextItem.title}" in 2 seconds...`);
+                    autoplayTimer = setTimeout(() => {
+                        selectLesson(nextItem, 0);
+                        videoEl.play?.().catch(() => {});
+                    }, 2000);
+                }
             });
         });
     }
@@ -621,13 +719,55 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
 
-    // Notes persistence & export
+    // Notes persistence, timestamp linking & export
     const notesTextarea = document.getElementById("student-notes");
     const saveNotesBtn = document.getElementById("save-notes-btn");
+    const pinTimestampBtn = document.getElementById("pin-timestamp-btn");
+    const noteChipsEl = document.getElementById("note-timestamp-chips");
+
+    function renderNoteTimestampChips() {
+        if (!noteChipsEl || !notesTextarea) return;
+        const marks = extractNoteTimestamps(notesTextarea.value);
+        noteChipsEl.innerHTML = "";
+        marks.forEach(({ tag, seconds }) => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = "note-ts-chip";
+            chip.textContent = `▶ ${tag}`;
+            chip.title = `Jump video to ${tag}`;
+            chip.addEventListener("click", () => {
+                if (!videoEl || !videoEl.src) {
+                    setPlayerStatus("Open a video lesson first to jump to this timestamp.");
+                    return;
+                }
+                const target = validateResumeTimestamp(seconds, videoEl.duration);
+                videoEl.currentTime = target;
+                videoEl.play?.().catch(() => {});
+                videoEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                setPlayerStatus(`Jumped to ${tag}`);
+            });
+            noteChipsEl.appendChild(chip);
+        });
+    }
+
     if (notesTextarea) {
         try {
             notesTextarea.value = await fetchCourseNotes(course.id);
         } catch (_) {}
+        renderNoteTimestampChips();
+        notesTextarea.addEventListener("input", renderNoteTimestampChips);
+    }
+
+    if (pinTimestampBtn && notesTextarea) {
+        pinTimestampBtn.addEventListener("click", () => {
+            const tag = `${formatTimestampTag(videoEl ? videoEl.currentTime : 0)} `;
+            const existing = notesTextarea.value;
+            const prefix = existing && !existing.endsWith("\n") ? "\n" : "";
+            notesTextarea.value = `${existing}${prefix}${tag}`;
+            notesTextarea.focus();
+            notesTextarea.setSelectionRange(notesTextarea.value.length, notesTextarea.value.length);
+            renderNoteTimestampChips();
+        });
     }
 
     if (saveNotesBtn && notesTextarea) {
@@ -721,9 +861,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             const res = await apiRequest(`/api/assignments/course/${encodeURIComponent(course.id)}`);
             const items = res.data || [];
+            const emptyTabMsg = document.getElementById("assignments-empty-tab-msg");
+            const tabBadge = document.getElementById("assignments-tab-count");
             if (items.length === 0) {
                 assignmentsSection.style.display = "none";
+                if (emptyTabMsg) emptyTabMsg.hidden = false;
+                if (tabBadge) tabBadge.hidden = true;
                 return;
+            }
+            if (emptyTabMsg) emptyTabMsg.hidden = true;
+            if (tabBadge) {
+                tabBadge.textContent = String(items.length);
+                tabBadge.hidden = false;
             }
             assignmentsSection.style.display = "block";
             if (assignmentsPillEl) assignmentsPillEl.textContent = `${items.length} Task${items.length === 1 ? "" : "s"}`;

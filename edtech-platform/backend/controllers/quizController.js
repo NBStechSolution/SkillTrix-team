@@ -5,6 +5,28 @@ const courseModel = require('../../database/courses/courseModel');
 const calculateRank = require('../services/rankCalculator');
 const { ensureStarterCatalog } = require('../config/seedData');
 
+function buildQuestionReview(questions, answers) {
+    if (!Array.isArray(questions) || questions.length === 0) return [];
+    return questions.map((q, idx) => {
+        const chosenRaw = Array.isArray(answers)
+            ? answers[idx]
+            : (answers && typeof answers === 'object' ? answers[q.id ?? idx] : undefined);
+        const hasChoice = chosenRaw !== undefined && chosenRaw !== null && chosenRaw !== '';
+        const parsedChoice = hasChoice ? Number(chosenRaw) : null;
+        const selectedIndex = Number.isInteger(parsedChoice) ? parsedChoice : null;
+        const correctIndex = Number(q.correctIndex);
+        return {
+            id: q.id || `q_${idx + 1}`,
+            question: q.question,
+            options: Array.isArray(q.options) ? q.options : [],
+            selectedIndex,
+            correctIndex,
+            isCorrect: selectedIndex !== null && selectedIndex === correctIndex,
+            explanation: typeof q.explanation === 'string' ? q.explanation.trim() : '',
+        };
+    });
+}
+
 function gradeQuizSubmission(questions, answers) {
     if (!Array.isArray(questions) || questions.length === 0) {
         return { score: 0, correctCount: 0, totalQuestions: 0 };
@@ -96,6 +118,7 @@ exports.upsertQuiz = async (req, res) => {
             return res.status(400).json({ error: 'At least one question is required.' });
         }
 
+        const sanitizedQuestions = [];
         for (const q of questions) {
             const idx = Number(q.correctIndex);
             if (
@@ -109,9 +132,17 @@ exports.upsertQuiz = async (req, res) => {
             ) {
                 return res.status(400).json({ error: 'Each question requires question text, >=2 options, and a valid correctIndex.' });
             }
+            const cleanExp = typeof q.explanation === 'string' ? q.explanation.trim().slice(0, 500) : '';
+            sanitizedQuestions.push({
+                id: q.id,
+                question: String(q.question).trim(),
+                options: q.options.map((o) => String(o).trim()),
+                correctIndex: idx,
+                ...(cleanExp ? { explanation: cleanExp } : {}),
+            });
         }
 
-        const saved = await quizModel.createOrUpdateQuiz(courseId, { title, passingScore, questions });
+        const saved = await quizModel.createOrUpdateQuiz(courseId, { title, passingScore, questions: sanitizedQuestions });
         return res.status(200).json({ message: 'Quiz saved successfully', data: saved });
     } catch (error) {
         console.error('upsertQuiz error:', error);
@@ -141,6 +172,7 @@ exports.submitQuiz = async (req, res) => {
 
         const passingScore = Number(quiz.passingScore ?? 40);
         const { score, correctCount, totalQuestions } = gradeQuizSubmission(quiz.questions, answers);
+        const questionReview = buildQuestionReview(quiz.questions, answers);
         const rank = calculateRank(score);
         const passed = score >= passingScore;
         const course = await courseModel.getCourseById(courseId);
@@ -199,6 +231,7 @@ exports.submitQuiz = async (req, res) => {
                 correctCount,
                 totalQuestions,
                 passingScore,
+                questionReview,
             },
         });
     } catch (error) {
@@ -250,3 +283,4 @@ exports.getLeaderboard = async (req, res) => {
 };
 
 exports.gradeQuizSubmission = gradeQuizSubmission;
+exports.buildQuestionReview = buildQuestionReview;

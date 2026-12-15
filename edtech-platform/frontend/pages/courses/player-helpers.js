@@ -2,6 +2,36 @@
  * Pure, testable helpers for lesson playback, timestamp validation, and progress deduplication.
  */
 
+export function formatTimestampTag(seconds) {
+    const total = Math.max(0, Math.floor(Number(seconds) || 0));
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    const mm = String(mins).padStart(2, "0");
+    const ss = String(secs).padStart(2, "0");
+    return hrs > 0 ? `[${hrs}:${mm}:${ss}]` : `[${mm}:${ss}]`;
+}
+
+export function extractNoteTimestamps(text) {
+    const src = String(text || "");
+    const regex = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/g;
+    const seen = new Set();
+    const out = [];
+    let match;
+    while ((match = regex.exec(src)) !== null) {
+        const hrs = Number(match[1] || 0);
+        const mins = Number(match[2] || 0);
+        const secs = Number(match[3] || 0);
+        if (secs >= 60 || mins >= 60) continue;
+        const totalSeconds = hrs * 3600 + mins * 60 + secs;
+        if (seen.has(totalSeconds)) continue;
+        seen.add(totalSeconds);
+        out.push({ tag: match[0], seconds: totalSeconds });
+        if (out.length >= 16) break;
+    }
+    return out.sort((a, b) => a.seconds - b.seconds);
+}
+
 export function validateResumeTimestamp(savedTimestamp, duration) {
     const t = Number(savedTimestamp);
     if (!Number.isFinite(t) || t <= 0) return 0;
